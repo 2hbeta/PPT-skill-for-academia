@@ -1,4 +1,6 @@
-# PPT-Codex 个人制稿包
+# PPT-Codex 学术报告制稿包
+
+[**直接下载完整版 ZIP**](https://github.com/2hbeta/PPT-skill-for-academia/raw/refs/heads/main/PPT-Codex-v49.zip) · [中文操作指南](操作指南.txt) · [查看五分钟答辩 PDF](example/defense.pdf)
 
 1. 完整解压 ZIP。
 2. 在 Codex 里打开能看到 [操作指南.txt](操作指南.txt) 的 `PPT-Codex` 文件夹。
@@ -13,6 +15,21 @@
 **继续改稿**　上传自己的修改版，再说“以这份为准，只修订研究现状和它与展望的衔接，保留其余页面和数据”。
 
 **读不到规则时**　让 Codex 读取本目录的 `AGENTS.md` 并自检。转给别人时发送整个 ZIP，保留里面的隐藏目录。无需预先安装技能、运行桌面工作台或另配 API 密钥。
+
+## 连续翻页的四种用法
+
+按原稿的讲述顺序重建，已替换身份、题材、图表和数据。点击下表中的文件可以打开可编辑 PPTX。先看 [9 页答辩预览](.agents/skills/ppt-studio/sequences/defense.png)，演示第 5–7 页时，先保持右侧全程曲线，再保持新出现的左侧局部图，最后引入计算式。
+
+![第 5 至 7 页](.agents/skills/ppt-studio/sequences/bridge.png)
+
+| 模板 | 建议连看的页面 | 关注点 |
+|---|---|---|
+| [五分钟答辩 · 9 页](example/defense.pptx) | 3–4、5–7 | 从概念切到本研究，从观测过渡到模型 |
+| [章节导航 · 15 页](example/agenda.pptx) | 2、3、6、9 和 10–11 | 章节高亮与正文切页分别安排 |
+| [样品分组 · 19 页](example/sample.pptx) | 4–5、8、17 | 先建立样品参照，简单结果直接并排 |
+| [曲线对照 · 15 页](example/fields.pptx) | 4–5、7–8、10–11 | 先左后合、同装置换结果 |
+
+直接告诉 Codex “用答辩模板的讲述方式处理我的资料”。它会根据新证据重新决定是否分页。详见[七种出场方式和复核规则](.agents/skills/ppt-studio/references/sequence-guide.md)。便携包 v49 沿用学术偏好 v48 和原四维权重。模板使用匿名身份，数据均为模拟。下面的开放论文样稿保留公开学术出处。
 
 ## 直接看样稿
 

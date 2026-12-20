@@ -1,0 +1,58 @@
+{
+  "recipes": {
+    "compare": [
+      "对照原图和试排页面",
+      [
+        "ppt_image",
+        "ppt_slide"
+      ]
+    ],
+    "read": [
+      "查阅原文和项目原图",
+      [
+        "ppt_read",
+        "ppt_image"
+      ]
+    ],
+    "trace": [
+      "核对论断与原图",
+      [
+        "source_text",
+        "original_figure"
+      ]
+    ],
+    "trial": [
+      "查看页面后试排修订",
+      [
+        "ppt_slide",
+        "ppt_trial"
+      ]
+    ]
+  },
+  "repairs": {
+    "repaired_figure_pages": "按展示子图修正图文和备注",
+    "repaired_text_pages": "逐句核对引文后局部改写"
+  },
+  "tools": {
+    "academic-talk-ppt": "学术讲演技能",
+    "images.generate": "生成插图",
+    "images.search": "检索公开图片",
+    "materials.extract": "提取资料",
+    "original_figure": "放大核对论文原图",
+    "original_page": "查阅原始页",
+    "ppt_image": "查看项目原图",
+    "ppt_materials": "查看项目资料",
+    "ppt_read": "查阅资料原文",
+    "ppt_slide": "查看实际页面",
+    "ppt_style": "核对生效偏好",
+    "ppt_trial": "PowerPoint 试排",
+    "presentation.create": "创建演示文稿",
+    "presentation.export": "导出可编辑稿",
+    "presentation.inspect": "检查导出文件",
+    "presentation.put_slide": "写入页面",
+    "presentation.render": "渲染实际页面",
+    "research.fetch_article": "读取文章",
+    "slide_preview": "查看投影片",
+    "source_text": "定位论文原文"
+  }
+}

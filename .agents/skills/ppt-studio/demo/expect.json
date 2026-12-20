@@ -1,0 +1,71 @@
+{
+  "content": "9c9ace8f4ebde0988c38034689c162b2c79bb2e9b9daf063bf8ed1cf12e8b44e",
+  "classroom": "aca69a4fe4eaff40798f75106f352269c73f71381a01dc1510b0c7fa18d89c30",
+  "layouts": [
+    {
+      "name": "并排同看",
+      "safe": true,
+      "boxes": [
+        [
+          0.05,
+          0.2,
+          0.37,
+          0.4
+        ],
+        [
+          0.53,
+          0.2,
+          0.37,
+          0.4
+        ]
+      ]
+    },
+    {
+      "name": "先左后合",
+      "safe": true,
+      "boxes": [
+        [
+          0.05,
+          0.2,
+          0.43,
+          0.46
+        ],
+        [
+          0.52,
+          0.2,
+          0.43,
+          0.46
+        ]
+      ],
+      "options": {
+        "extra": true,
+        "sequence": true
+      }
+    }
+  ],
+  "ranked": {
+    "version": "学术排版 PPO 1",
+    "selection": "先左后合",
+    "candidates": [
+      {
+        "name": "并排同看",
+        "reward": 3.3143,
+        "policy": 40.5671
+      },
+      {
+        "name": "先左后合",
+        "reward": 4.132,
+        "policy": 49.1907
+      }
+    ],
+    "scope": "只用于同等安全的可读构图。用户的阅读任务优先。"
+  },
+  "notes": 12,
+  "pages": 12,
+  "toc": [
+    2,
+    6,
+    9
+  ],
+  "seconds": 300
+}

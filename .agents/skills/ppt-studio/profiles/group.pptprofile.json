@@ -1,0 +1,50 @@
+{
+  "format": "ppt-studio.profile/1",
+  "payload": {
+    "name": "课题组学术PPT-尽量简单清晰",
+    "revision": 11,
+    "rules": [
+      {
+        "id": "rule-5bfd0ca3e3c45223",
+        "dimension": "layout",
+        "instruction": "同类课题组汇报可采用以单位地址为封面元素的设计。",
+        "origin": "learned",
+        "confidence": 0.94
+      },
+      {
+        "id": "rule-2f3b6fe758fd51f7",
+        "dimension": "color",
+        "instruction": "采用得体、克制的配色，让内容保持视觉重点。",
+        "origin": "learned",
+        "confidence": 0.99
+      },
+      {
+        "id": "rule-8e5738bcb4a556af",
+        "dimension": "density",
+        "instruction": "精简文字和推导，保留少数核心结论、关键公式推导及必要的文字说明。",
+        "origin": "learned",
+        "confidence": 0.99
+      },
+      {
+        "id": "rule-9d14d6b8b79e56ab",
+        "dimension": "tone",
+        "instruction": "组会文献分享应明确交代汇报者自己的选读动机。",
+        "origin": "learned",
+        "confidence": 0.99
+      }
+    ],
+    "weights": {
+      "brief": 1.12,
+      "detail": 0.32
+    },
+    "rubric": {
+      "style": 30,
+      "relevance": 30,
+      "layout": 20,
+      "charts": 20
+    },
+    "criteria": [],
+    "academic": null
+  },
+  "sha256": "047e40e6f1a784b083635b0328b6539752c36f47f0714e72f7348e9668185ac3"
+}

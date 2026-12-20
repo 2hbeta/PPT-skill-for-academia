@@ -1,0 +1,4 @@
+interface:
+  display_name: "PPT 工作室"
+  short_description: "按已校准的科学叙事、切页与图证偏好制作和审阅可编辑 PPT"
+  default_prompt: "请用 $ppt-studio 核对我的资料，制作一份带逐页讲稿的可编辑演示文稿，并核查实际画面。"

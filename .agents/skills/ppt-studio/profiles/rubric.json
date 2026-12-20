@@ -1,0 +1,46 @@
+{
+  "weights": {
+    "style": 30,
+    "relevance": 30,
+    "layout": 20,
+    "charts": 20
+  },
+  "scale": {
+    "minimum": 1,
+    "maximum": 10
+  },
+  "dimensions": [
+    {
+      "id": "style",
+      "name": "整体风格判断",
+      "weight": 30,
+      "guide": "配色、字体、视觉一致性与整体完成度"
+    },
+    {
+      "id": "relevance",
+      "name": "内容与主题匹配",
+      "weight": 30,
+      "guide": "信息围绕主题和受众，重点有依据"
+    },
+    {
+      "id": "layout",
+      "name": "排版",
+      "weight": 20,
+      "guide": "层级、对齐、留白与版面节奏"
+    },
+    {
+      "id": "charts",
+      "name": "图表",
+      "weight": 20,
+      "guide": "图表选型、数据表达、可读性与主题关联；无必要时不强制添加"
+    }
+  ],
+  "anchors": [
+    "1–2 分：明显不足",
+    "3–4 分：问题较多",
+    "5–6 分：基本可用",
+    "7–8 分：良好",
+    "9–10 分：优秀"
+  ],
+  "revision": 2
+}

@@ -1,0 +1,43 @@
+{
+  "format": "ppt-studio.profile/1",
+  "payload": {
+    "name": "求职-面试",
+    "revision": 3,
+    "rules": [
+      {
+        "id": "rule-f2e7782e010b538c",
+        "dimension": "layout",
+        "instruction": "提升整体排版质量，避免简单、偷懒的版式处理。",
+        "origin": "learned",
+        "confidence": 0.96
+      },
+      {
+        "id": "rule-a19772363c6850a5",
+        "dimension": "density",
+        "instruction": "避免纯文本或表格堆砌，降低文字和表格密度，改用更抓人的呈现方式。",
+        "origin": "learned",
+        "confidence": 0.95
+      },
+      {
+        "id": "rule-d3364bac6d23557a",
+        "dimension": "tone",
+        "instruction": "求职面试 PPT 应清晰、明了、有吸引力、目的性强，让听众知道本人做什么、能帮他们做什么。",
+        "origin": "learned",
+        "confidence": 0.96
+      }
+    ],
+    "weights": {
+      "brief": 0.38,
+      "detail": -0.49
+    },
+    "rubric": {
+      "style": 30,
+      "relevance": 30,
+      "layout": 20,
+      "charts": 20
+    },
+    "criteria": [],
+    "academic": null
+  },
+  "sha256": "30ec956636c0fe67ac18e1584d65d13378d14802b2c399db54eb39700985ca91"
+}

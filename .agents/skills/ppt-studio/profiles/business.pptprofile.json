@@ -1,0 +1,47 @@
+{
+  "format": "ppt-studio.profile/1",
+  "payload": {
+    "name": "企业汇报工作",
+    "revision": 4,
+    "rules": [
+      {
+        "id": "rule-19cb71858adb5c3d",
+        "dimension": "color",
+        "instruction": "采用区分清晰、有视觉吸引力的配色。",
+        "origin": "learned",
+        "confidence": 0.98
+      },
+      {
+        "id": "rule-9b934c4344025ece",
+        "dimension": "layout",
+        "instruction": "组织页面时突出汇报主题，让受众容易识别主旨。",
+        "origin": "learned",
+        "confidence": 0.84
+      },
+      {
+        "id": "rule-e2cc385698495095",
+        "dimension": "tone",
+        "instruction": "企业汇报类 PPT 采用与企业汇报场景相符的整体风格。",
+        "origin": "learned",
+        "confidence": 0.9
+      },
+      {
+        "id": "rule-c8ef7c42b67c5502",
+        "dimension": "density",
+        "instruction": "避免连续多页堆叠大段文字，正文页突出汇报要点。",
+        "origin": "learned",
+        "confidence": 0.98
+      }
+    ],
+    "weights": {},
+    "rubric": {
+      "style": 30,
+      "relevance": 30,
+      "layout": 20,
+      "charts": 20
+    },
+    "criteria": [],
+    "academic": null
+  },
+  "sha256": "4342f456b59e6e7beb2f29ce23dbef035da0b2354b7afd888509b37531a277d0"
+}

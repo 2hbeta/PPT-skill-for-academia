@@ -1,0 +1,226 @@
+{
+  "title": "探测器的分段标定",
+  "subtitle": "教学演示　·　模拟数据",
+  "authors": [
+    "示例甲",
+    "示例乙"
+  ],
+  "presenter": "示例甲",
+  "affiliation": "示例研究组",
+  "hero": "two",
+  "background": "sky",
+  "figures": {
+    "back": {
+      "file": "@assets/cuts/back.png",
+      "sha256": "e2d8a606e1d977b503773549ee3e2902dba5abd326649ccdf23439b748f4ca85",
+      "caption": "探测器 B 的反算结果",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "bend": {
+      "file": "@assets/cuts/bend.png",
+      "sha256": "3a31265ae80ac0a5aaf124d15c2fca872334f6404cacdc8dbe82fb6856c480c9",
+      "caption": "探测器 B 的标定曲线",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "gain": {
+      "file": "@assets/cuts/gain.png",
+      "sha256": "1b8b34bb2e235769180c850bf1cd468a1842b3a1f4a2e16c709876bd4dddc765",
+      "caption": "相邻采样点的分段增益",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "readout": {
+      "file": "@assets/cuts/readout.png",
+      "sha256": "3fa7f197769983f8c03c7158ad948548ec586aba33e0addcf678573cde552c03",
+      "caption": "功率的设定与反算",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "resid": {
+      "file": "@assets/cuts/resid.png",
+      "sha256": "77339d21d4a6176422cccac3da824db28781cbb11133809351ac61d8f24d5310",
+      "caption": "探测器 B 的反算误差",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "sensor": {
+      "file": "@assets/cuts/sensor.png",
+      "sha256": "686e43e8cfe14cb5b78235962c9859ef5ef83dcc2cd9892111480a6307bab663",
+      "caption": "两路探测器的读出方式",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "straight": {
+      "file": "@assets/cuts/straight.png",
+      "sha256": "6e794ec416b0632555417d207734fa49099b903f522a03727735e6c5bbb3fca3",
+      "caption": "探测器 A 的标定曲线",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "two": {
+      "file": "@assets/cuts/two.png",
+      "sha256": "285b89cd3f8dfc80d54954ff4d073fd5bfc5a9854dbb34163be6ca996e8a1846",
+      "caption": "两路电压与入射功率",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "weak": {
+      "file": "@assets/cuts/weak.png",
+      "sha256": "285b8e7c39cb77cfd9f5afbb150a624fce827059e681274ca766e4ec07b667ff",
+      "caption": "低功率区间的共同响应",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "zoom": {
+      "file": "@assets/cuts/zoom.png",
+      "sha256": "e5ef626e925edc7a6f89aa039767d288590df9f60ea99367447f99130d504e12",
+      "caption": "高功率区间的局部响应",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "sky": {
+      "file": "@assets/berry-surface.png",
+      "decorative": true,
+      "source": "制稿包内置主题背景，仅作装饰。"
+    }
+  },
+  "sections": [
+    {
+      "title": "同一光源下的标定",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "add",
+          "figures": [
+            "sensor",
+            "weak"
+          ],
+          "why": "先定义两路输入，再引入共同的低功率基准。",
+          "steps": [
+            {
+              "title": "探测器的低功率标定",
+              "points": [
+                "同一入射功率分别送入 A 和 B，记录各自的输出电压。"
+              ],
+              "notes": "两条光路分别接到电压表。为了能逐点比较，先让两路的入射功率相同。",
+              "seconds": 35
+            },
+            {
+              "title": "探测器的低功率标定",
+              "points": [
+                "0 至 3 mW 内，两路的电压增量都是每毫瓦 0.20 V。"
+              ],
+              "notes": "光路不变。右图将两条重合的低功率曲线画为一条，3 mW 对应 0.60 V。",
+              "seconds": 35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "高功率区间的响应",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "parallel",
+          "figures": [
+            "straight",
+            "bend"
+          ],
+          "why": "同一判断，条件对应，两图的刻度和转折可以一次看清。",
+          "steps": [
+            {
+              "title": "高功率下的响应差异",
+              "points": [
+                "5 mW 时，A 输出 1.00 V，B 输出 0.70 V。"
+              ],
+              "notes": "两图坐标范围相同。A 的斜率不变，B 在 3 mW 之后仍上升，但上升得更慢。",
+              "seconds": 35
+            }
+          ]
+        },
+        {
+          "title": "转折后的电压增量",
+          "points": [
+            "入射功率从 3 增至 5 mW，B 的电压仅增加 0.10 V。"
+          ],
+          "notes": "这里放大了转折后的区间。横轴跨度为 2 mW，电压变化为 0.10 V，对应每毫瓦 0.05 V。",
+          "seconds": 34,
+          "figures": [
+            "zoom"
+          ],
+          "layout": "single"
+        }
+      ]
+    },
+    {
+      "title": "标定误差与分段修正",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "keep-left",
+          "figures": [
+            "readout",
+            "back",
+            "resid"
+          ],
+          "why": "左图定义同一个反算过程，右图从读数换成误差，横坐标保持真值。",
+          "steps": [
+            {
+              "title": "低功率标定的外推",
+              "points": [
+                "将 0.70 V 除以低功率增益，得到 3.50 mW。"
+              ],
+              "notes": "左侧规定反算方法。右图蓝线是真值，橙线是按低功率增益反推的功率。在真值 5 mW 处，两者已经分离。",
+              "seconds": 35
+            },
+            {
+              "title": "高功率区间的反算误差",
+              "points": [
+                "5 mW 处的反算结果比真值低 1.50 mW。"
+              ],
+              "notes": "保留左侧的反算步骤。把右侧两条线相减，误差定义为反算值减真值。低功率段误差为零，随后变成负值。",
+              "seconds": 35
+            }
+          ]
+        },
+        {
+          "title": "分段标定的依据",
+          "points": [
+            "B 的分段增益从 0.20 降至 0.05 V/mW。"
+          ],
+          "notes": "每个点代表相邻采样点的电压差除以功率差。点放在区间中点，连接线只辅助辨认，不能当成转折区的细节。",
+          "seconds": 34,
+          "figures": [
+            "gain"
+          ],
+          "layout": "single"
+        },
+        {
+          "title": "分段标定的回代检验",
+          "points": [
+            "按高功率段反算，B 的 0.70 V 对应 5.00 mW。"
+          ],
+          "notes": "用高段起点 0.60 V 作基准。电压差 0.10 V 除以 0.05 V 每毫瓦，再加起点 3 mW。回代成功仍需用独立样本检验。",
+          "seconds": 34,
+          "figures": [
+            "two"
+          ],
+          "layout": "single"
+        }
+      ]
+    }
+  ],
+  "navigation": "separate",
+  "cover": {
+    "notes": "这是一组为讲解而构造的示意数据。两台探测器在低功率下读数相同，能否共用一条标定曲线需要检验。",
+    "seconds": 16
+  },
+  "summary": {
+    "title": "探测器的分段标定",
+    "points": [
+      "低功率下，两路探测器的增益都是 0.20 V/mW。",
+      "超过 3 mW，探测器 B 的增益降到原来的四分之一。",
+      "分段标定能消除本例的外推误差，实际精度仍需独立验证。"
+    ],
+    "notes": "低功率下，两路探测器的增益都是 0.20 V/mW。 超过 3 mW，探测器 B 的增益降到原来的四分之一。 分段标定能消除本例的外推误差，实际精度仍需独立验证。",
+    "source": "本报告中的模拟示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。",
+    "seconds": 38
+  },
+  "closing": {
+    "notes": "谢谢大家，欢迎讨论。",
+    "seconds": 6
+  }
+}

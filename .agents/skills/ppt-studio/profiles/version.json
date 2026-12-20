@@ -1,0 +1,54 @@
+{
+  "format": "PPT-Codex/1",
+  "workbench": "60.10.0",
+  "skill": "371b5bced328",
+  "profiles": {
+    "academic": {
+      "revision": 48,
+      "rules": 19,
+      "criteria": 6,
+      "sha256": "e6fa7a220a038724a3708c51dbb56c6288467fa251887483556316c30d352b80"
+    },
+    "group": {
+      "revision": 11,
+      "rules": 4,
+      "criteria": 0,
+      "sha256": "047e40e6f1a784b083635b0328b6539752c36f47f0714e72f7348e9668185ac3"
+    },
+    "interview": {
+      "revision": 3,
+      "rules": 3,
+      "criteria": 0,
+      "sha256": "30ec956636c0fe67ac18e1584d65d13378d14802b2c399db54eb39700985ca91"
+    },
+    "business": {
+      "revision": 4,
+      "rules": 4,
+      "criteria": 0,
+      "sha256": "4342f456b59e6e7beb2f29ce23dbef035da0b2354b7afd888509b37531a277d0"
+    }
+  },
+  "rules": {
+    "layout_features": 17,
+    "wording_and_page": 10,
+    "role": 7,
+    "corrections": 9
+  },
+  "rubric": {
+    "style": 30,
+    "relevance": 30,
+    "layout": 20,
+    "charts": 20
+  },
+  "prompt_archive": {
+    "modules": 100,
+    "items": 2235
+  },
+  "portable_release": 49,
+  "sequence_examples": {
+    "defense": 9,
+    "agenda": 15,
+    "sample": 19,
+    "fields": 15
+  }
+}

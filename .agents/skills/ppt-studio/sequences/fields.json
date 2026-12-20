@@ -1,0 +1,216 @@
+{
+  "title": "双通道读出的适用范围",
+  "subtitle": "教学演示　·　模拟数据",
+  "authors": [
+    "示例甲",
+    "示例乙"
+  ],
+  "presenter": "示例甲",
+  "affiliation": "示例研究组",
+  "hero": "sensor",
+  "background": "sky",
+  "figures": {
+    "back": {
+      "file": "@assets/cuts/back.png",
+      "sha256": "e2d8a606e1d977b503773549ee3e2902dba5abd326649ccdf23439b748f4ca85",
+      "caption": "探测器 B 的反算结果",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "bend": {
+      "file": "@assets/cuts/bend.png",
+      "sha256": "3a31265ae80ac0a5aaf124d15c2fca872334f6404cacdc8dbe82fb6856c480c9",
+      "caption": "探测器 B 的标定曲线",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "diff": {
+      "file": "@assets/cuts/diff.png",
+      "sha256": "93831d4623ff86e8cfa8ff9e58133c39d576588dca9b52fc12d2f87b964f1203",
+      "caption": "相同功率下的输出差",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "gain": {
+      "file": "@assets/cuts/gain.png",
+      "sha256": "1b8b34bb2e235769180c850bf1cd468a1842b3a1f4a2e16c709876bd4dddc765",
+      "caption": "相邻采样点的分段增益",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "resid": {
+      "file": "@assets/cuts/resid.png",
+      "sha256": "77339d21d4a6176422cccac3da824db28781cbb11133809351ac61d8f24d5310",
+      "caption": "探测器 B 的反算误差",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "sensor": {
+      "file": "@assets/cuts/sensor.png",
+      "sha256": "686e43e8cfe14cb5b78235962c9859ef5ef83dcc2cd9892111480a6307bab663",
+      "caption": "两路探测器的读出方式",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "straight": {
+      "file": "@assets/cuts/straight.png",
+      "sha256": "6e794ec416b0632555417d207734fa49099b903f522a03727735e6c5bbb3fca3",
+      "caption": "探测器 A 的标定曲线",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "two": {
+      "file": "@assets/cuts/two.png",
+      "sha256": "285b89cd3f8dfc80d54954ff4d073fd5bfc5a9854dbb34163be6ca996e8a1846",
+      "caption": "两路电压与入射功率",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "zoom": {
+      "file": "@assets/cuts/zoom.png",
+      "sha256": "e5ef626e925edc7a6f89aa039767d288590df9f60ea99367447f99130d504e12",
+      "caption": "高功率区间的局部响应",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "sky": {
+      "file": "@assets/berry-surface.png",
+      "decorative": true,
+      "source": "制稿包内置主题背景，仅作装饰。"
+    }
+  },
+  "sections": [
+    {
+      "title": "线性参照",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "add",
+          "figures": [
+            "straight",
+            "bend"
+          ],
+          "why": "先建立线性参照，再在相同坐标下比较第二条曲线。",
+          "steps": [
+            {
+              "title": "两路响应的分离",
+              "points": [
+                "A 在 0 至 5 mW 内的电压与入射功率成正比。"
+              ],
+              "notes": "基准响应是一条过原点的直线。输入每增加 1 mW，输出电压增加 0.20 V。",
+              "seconds": 35
+            },
+            {
+              "title": "两路响应的分离",
+              "points": [
+                "超过 3 mW，B 的输出逐步低于 A。"
+              ],
+              "notes": "左图的基准不变。右图到 3 mW 时仍读作 0.60 V，之后同样的输入增量只能带来四分之一的电压增量。",
+              "seconds": 35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "同条件下的输出差",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "keep-left",
+          "figures": [
+            "sensor",
+            "two",
+            "diff"
+          ],
+          "why": "同一测量对象先展示原始输出，再展示两路差值。",
+          "steps": [
+            {
+              "title": "两路电压的重合区间",
+              "points": [
+                "0 至 3 mW 内，两个通道给出同样的电压。"
+              ],
+              "notes": "左图说明入射条件，右侧蓝线和橙线的低功率段重合。后续改用两路电压差表示分离程度。",
+              "seconds": 35
+            },
+            {
+              "title": "输出差随功率增大",
+              "points": [
+                "5 mW 时，两路输出相差 0.30 V。"
+              ],
+              "notes": "光路仍相同。右侧是同一功率下 A 减 B 的电压差，正值表示 A 读数更高。",
+              "seconds": 35
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "反算误差的来源",
+      "pages": [
+        {
+          "layout": "sequence",
+          "mode": "add",
+          "figures": [
+            "back",
+            "resid"
+          ],
+          "why": "先读两条曲线，再解释两者之差的符号。",
+          "steps": [
+            {
+              "title": "误差在高功率区累积",
+              "points": [
+                "用低功率段的增益外推，反算值逐渐低于真值。"
+              ],
+              "notes": "假设整个功率区间都适用 0.20 V 每毫瓦的增益。图中两条曲线之差给出误差。",
+              "seconds": 35
+            },
+            {
+              "title": "误差在高功率区累积",
+              "points": [
+                "5 mW 时，反算误差为 −1.50 mW。"
+              ],
+              "notes": "右图取反算值减真值。0.70 V 按原增益反算为 3.50 mW，比真值少 1.50 mW。",
+              "seconds": 35
+            }
+          ]
+        },
+        {
+          "title": "转折后的电压增量",
+          "points": [
+            "入射功率从 3 增至 5 mW，B 的电压仅增加 0.10 V。"
+          ],
+          "notes": "这里放大了转折后的区间。横轴跨度为 2 mW，电压变化为 0.10 V，对应每毫瓦 0.05 V。",
+          "seconds": 34,
+          "figures": [
+            "zoom"
+          ],
+          "layout": "single"
+        },
+        {
+          "title": "分段标定的依据",
+          "points": [
+            "B 的分段增益从 0.20 降至 0.05 V/mW。"
+          ],
+          "notes": "每个点代表相邻采样点的电压差除以功率差。点放在区间中点，连接线只辅助辨认，不能当成转折区的细节。",
+          "seconds": 34,
+          "figures": [
+            "gain"
+          ],
+          "layout": "single"
+        }
+      ]
+    }
+  ],
+  "navigation": "separate",
+  "cover": {
+    "notes": "这是一组为讲解而构造的示意数据。用一路线性响应作为参照，判断另一条通道在哪些条件下可直接使用。",
+    "seconds": 16
+  },
+  "summary": {
+    "title": "双通道读出的适用范围",
+    "points": [
+      "模拟条件下，两通道可共用低功率标定的上限为 3 mW。",
+      "5 mW 时，通道 B 的电压低 0.30 V，直接反算将低估 1.50 mW。",
+      "高功率区应单独标定，并用未参与拟合的输入验证。"
+    ],
+    "notes": "模拟条件下，两通道可共用低功率标定的上限为 3 mW。 5 mW 时，通道 B 的电压低 0.30 V，直接反算将低估 1.50 mW。 高功率区应单独标定，并用未参与拟合的输入验证。",
+    "source": "本报告中的模拟示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。",
+    "seconds": 38
+  },
+  "closing": {
+    "notes": "谢谢大家，欢迎讨论。",
+    "seconds": 6
+  }
+}

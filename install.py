@@ -131,6 +131,7 @@ def main():
         print('风格版本',result['versions'],'· 复建样稿',result['demo']['pages'],
               '页，讲稿',result['demo']['seconds'],'秒。')
         print('课堂数据样稿',result['classroom']['pages'],'页，讲稿',result['classroom']['seconds'],'秒。')
+        print('连续切页模板',result['sequences'])
         if a.user or a.project:
             install(None if a.user else a.project.expanduser(),records)
         elif a.demo:
