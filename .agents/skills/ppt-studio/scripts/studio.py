@@ -25,6 +25,7 @@ import audit
 import native
 import layout_rank
 import reveals
+import cut_review
 import wording
 from native import guard, read_spec as load
 
@@ -56,7 +57,9 @@ def brief(a):
         if k=='academic':
             acad=p['academic']
             blocks['cuts']=reveals.GUIDE
-            blocks['examples']={'defense':'5 分钟答辩，第 3–4、5–7 页','agenda':'多章导航与同装置换结果','sample':'样品对照与同屏','fields':'读基准再合看'}
+            blocks['strategies']=cut_review.STRATEGIES
+            blocks['decision_and_review']='由讲述目的和图像决定四类策略，独立核对相邻投影和备注，缺少实页或读图证据不能通过。见 references/cut-judgment.md。'
+            blocks['examples']={'decisions':'同一组数据，四种讲法，第 2、3–4、5–7、8–9 页','defense':'5 分钟答辩，第 3–4、5–7 页','agenda':'多章导航与同装置换结果','sample':'样品对照与同屏','fields':'读基准再合看'}
             blocks['wording']=wording.wording_guidance(acad['page'],a.request)
             blocks['timing']=layout_rank.pagination_guidance(acad['defaults'])
             blocks['priority']='本次明确要求及可靠科研证据优先。多章保留全目录和每章入口，篇幅估计不挤占关键证据。'
@@ -150,12 +153,23 @@ def template(a):
 
 def cuts(a):
     book,_,expected=make(a.plan)
-    result=audit.verify(book,a.deck.read_bytes())
+    data=a.deck.read_bytes()
+    result=audit.verify(book,data)
     for wanted,seen in zip(expected['pages'],result['pages']):
+        guard(wanted['text']==seen['text'],f"第{seen['page']}页文字与计划不符")
         guard(wanted['pictures']==seen['pictures'],f"第{seen['page']}页图源、裁区或位置与计划不符")
         guard(wanted['note_lines']==seen['note_lines'],f"第{seen['page']}页讲稿或图源记录与计划不符")
-    return dict(pages=result['count'],cuts=result['cuts'],warnings=result['warnings'],
-                review='按每一组连续实页对照图题、参照和讲稿。仍需人工或视觉模型确认科学含义。')
+    if a.prepare or a.review:
+        guard(a.renders is not None,'需要 --renders 实际渲染目录')
+        packet=cut_review.packet(book,result,a.plan.read_bytes(),data,a.renders)
+        if a.prepare:
+            guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
+            out=save(a.prepare,text(packet).encode('utf8'))
+            return dict(review='pending',groups=len(packet['groups']),file=str(out),
+                        next_action='交给裁判逐屏查看实际画面，按独立判断填写评审单，不以结构通过代替科学评审。')
+        return cut_review.assess(book,packet,load(a.review))
+    return dict(pages=result['count'],cuts=result['cuts'],warnings=result['warnings'],review='pending',
+                next_action='结构核对完成。要审核讲法，先 render，再用 cuts --renders 目录 --prepare 文件生成评审单。')
 
 def inspect(a):
     result=audit.inspect(a.deck.read_bytes())
@@ -215,9 +229,14 @@ def selfcheck(a=None):
     arc=json.loads(gzip.decompress((ROOT/'references/prompts.json.gz').read_bytes()))
     guard(sum(map(len,arc.values()))==info['prompt_archive']['items'],'模板词库不完整')
     examples={}
+    guard(set(reveals.PATTERNS)==set(cut_review.STRATEGY)==set(reveals.GUIDE),'未覆盖所有出场方式')
     for name,count in reveals.TEMPLATES.items():
         bk,body,review=make(ROOT/'sequences'/(name+'.json'))
         guard(review['count']==review['notes']==count,'切页模板页数与备注不符 '+name)
+        if name=='decisions':
+            cases=cut_review.units(bk)
+            guard([g['strategy'] for g in cases]==['together','focus','chain','separate'] and
+                  all(g['goal'] and g['alternative'] for g in cases),'四种讲法或依据缺失')
         examples[name]=count
     return dict(integrity='通过',sequences=examples,files=len(expected),workbench=info['workbench'],versions={k:p['revision']for k,p in profiles.items()},
                 instructions=sum(len(p['rules'])for p in profiles.values()),academic_criteria=len(profiles['academic']['criteria']),
@@ -246,7 +265,8 @@ def doctor(a=None):
 def render(a):
     src=a.deck.resolve()
     guard(src.is_file() and src.suffix.lower()=='.pptx','请提供本次可编辑的 PPTX')
-    rep=audit.inspect(src.read_bytes(),strict=True)
+    payload=src.read_bytes()
+    rep=audit.inspect(payload,strict=True)
     guard(not rep['issues'],'仅自动渲染可信的新生成文件。其他文件请用已授权的阅读器检查。'+' / '.join(rep['issues'][:3]))
     dest=outpath(a.directory)
     native.guard(dest.suffix.lower()!='.pptx','目标应为新的预览目录')
@@ -261,6 +281,8 @@ def render(a):
         rows=load(dest/'text-bounds.json')
         if isinstance(rows,dict):rows=[rows]
         check=[{'page':r['page'],'shape':r['id']}for r in rows if r['x']<-.5 or r['y']<-.5 or r['x']+r['w']>961 or r['y']+r['h']>min(540,r['end'])+1]
+        guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
+        cut_review.bind(dest,payload,rep['count'])
         return dict(renderer='PowerPoint',pages=rep['count'],text_to_verify=check,preview=str(dest),reminder='逐页看图并连续核对相邻画面。')
     soffice=office_app()
     guard(soffice,'未找到可用的渲染器。请用本机 PowerPoint 导出 PDF 或 PNG 核查。')
@@ -272,6 +294,12 @@ def render(a):
     if shutil.which('pdftoppm'):
         subprocess.run([shutil.which('pdftoppm'),'-scale-to','1440','-png',str(pdf),str(dest/'slide')],check=True,timeout=300)
         guard(len(list(dest.glob('slide-*.png')))==rep['count'],'PDF 转出的画面数和 PPTX 不符')
+        guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
+        for file in list(dest.glob('slide-*.png')):
+            n=int(file.stem.split('-')[-1])
+            target=dest/f'slide-{n}.png'
+            if file!=target:file.rename(target)
+        cut_review.bind(dest,payload,rep['count'])
     return dict(renderer='LibreOffice',pdf=str(pdf),images=len(list(dest.glob('slide-*.png'))),reminder='这是兼容渲染结果。检查替代字体、公式、箭头与换行。')
 
 def main():
@@ -300,6 +328,10 @@ def main():
     q=sub('cuts',cuts)
     q.add_argument('plan',type=Path)
     q.add_argument('deck',type=Path)
+    q.add_argument('--renders',type=Path)
+    action=q.add_mutually_exclusive_group()
+    action.add_argument('--prepare',type=Path)
+    action.add_argument('--review',type=Path)
     q=sub('build',build)
     q.add_argument('plan',type=Path)
     q.add_argument('output',type=Path)

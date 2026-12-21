@@ -1,6 +1,6 @@
 # PPT-Codex 学术报告制稿包
 
-[**直接下载完整版 ZIP**](https://github.com/2hbeta/PPT-skill-for-academia/raw/refs/heads/main/PPT-Codex-v49.zip) · [中文操作指南](操作指南.txt) · [查看五分钟答辩 PDF](example/defense.pdf)
+[**直接下载完整版 ZIP**](https://github.com/2hbeta/PPT-skill-for-academia/raw/refs/heads/main/PPT-Codex-v50.zip) · [中文操作指南](操作指南.txt) · [查看五分钟答辩 PDF](example/defense.pdf)
 
 1. 完整解压 ZIP。
 2. 在 Codex 里打开能看到 [操作指南.txt](操作指南.txt) 的 `PPT-Codex` 文件夹。
@@ -16,7 +16,24 @@
 
 **读不到规则时**　让 Codex 读取本目录的 `AGENTS.md` 并自检。转给别人时发送整个 ZIP，保留里面的隐藏目录。无需预先安装技能、运行桌面工作台或另配 API 密钥。
 
-## 连续翻页的四种用法
+## 模型怎样决定切页
+
+先给出听众和目的，Codex 会看图决定是否同屏、哪张图先出现、哪张图应该原位保留。可直接说“请用我给的图做报告，按听众要读懂的内容安排切页，做完检查有没有多余的翻页或跳过的解释”。
+
+[11 页可编辑示例](example/decisions.pptx) · [打开 PDF](example/decisions.pdf) · [正文预览](.agents/skills/ppt-studio/sequences/decisions.png) · [决策与评审规则](.agents/skills/ppt-studio/references/cut-judgment.md)
+
+| 讲述目的 | 示例页 | 画面 |
+|---|---|---|
+| 快速比较同一功率下的两个读数 | 2 | A+B 同屏 |
+| 先建立增益参照，再找另一条曲线的转折 | 3–4 | A → A+B |
+| 解释取数区间与增益计算的关系 | 5–7 | A → A+B → C+B，C 是可编辑算式 |
+| 分别读区间中点和反算误差 | 8–9 | A → B，每图独立展示 |
+
+![从斜率对照到计算](.agents/skills/ppt-studio/sequences/handoff.png)
+
+这四段是独立的模拟教学例子。复核时，Codex 从裁判角度连看实际画面和讲稿，指出哪项证据应该保留、合并或推迟。例如只比较终点时第 2 页同屏很合适。若要学生先预测，封面和第 2 页提前露出 B 就需要返修。只能核对文件结构时，切页评审仍标为待核。无需另配裁判 API。
+
+## 四套匿名报告模板
 
 按原稿的讲述顺序重建，已替换身份、题材、图表和数据。点击下表中的文件可以打开可编辑 PPTX。先看 [9 页答辩预览](.agents/skills/ppt-studio/sequences/defense.png)，演示第 5–7 页时，先保持右侧全程曲线，再保持新出现的左侧局部图，最后引入计算式。
 
@@ -29,7 +46,7 @@
 | [样品分组 · 19 页](example/sample.pptx) | 4–5、8、17 | 先建立样品参照，简单结果直接并排 |
 | [曲线对照 · 15 页](example/fields.pptx) | 4–5、7–8、10–11 | 先左后合、同装置换结果 |
 
-直接告诉 Codex “用答辩模板的讲述方式处理我的资料”。它会根据新证据重新决定是否分页。详见[七种出场方式和复核规则](.agents/skills/ppt-studio/references/sequence-guide.md)。便携包 v49 沿用学术偏好 v48 和原四维权重。模板使用匿名身份，数据均为模拟。下面的开放论文样稿保留公开学术出处。
+直接告诉 Codex “用答辩模板的讲述方式处理我的资料”。它会根据新证据重新决定是否分页。详见[八种出场方式和复核规则](.agents/skills/ppt-studio/references/sequence-guide.md)。便携包 v50 沿用学术偏好 v48 和原四维权重。模板使用匿名身份，数据均为模拟。下面的开放论文样稿保留公开学术出处。
 
 ## 直接看样稿
 

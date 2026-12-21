@@ -44,11 +44,12 @@
     "modules": 100,
     "items": 2235
   },
-  "portable_release": 49,
+  "portable_release": 50,
   "sequence_examples": {
     "defense": 9,
     "agenda": 15,
     "sample": 19,
-    "fields": 15
+    "fields": 15,
+    "decisions": 11
   }
 }

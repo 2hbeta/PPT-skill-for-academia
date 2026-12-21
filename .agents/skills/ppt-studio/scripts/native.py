@@ -131,8 +131,16 @@ def expand(spec):
             ids=p.get('figures',[])
             guard(isinstance(ids,list) and all(isinstance(i,str) and i in spec.get('figures',{}) for i in ids),'引用了未登记的图片')
             layout=p.get('layout',{0:'text',1:'single',2:'pair'}.get(len(ids)))
-            guard(layout in ('pair','stage','single','wide','text','custom','stack'),'指定可用版式或拆分此页')
-            if layout!='custom':guard(len(ids)=={'pair':2,'stack':3,'stage':1,'single':1,'wide':1,'text':0}[layout],'版式与图数不符')
+            guard(layout in ('pair','stage','single','wide','text','custom','stack','formula-left'),'指定可用版式或拆分此页')
+            if layout!='custom':guard(len(ids)=={'pair':2,'stack':3,'formula-left':1,'stage':1,'single':1,'wide':1,'text':0}[layout],'版式与图数不符')
+            if layout=='formula-left':
+                guard(p.get('sequence',{}).get('mode')=='handoff' and p.get('left_formula'),
+                      '左侧公式需与上一屏的右图对应')
+                eq=p['left_formula']
+                lines=eq['text'].splitlines()
+                guard(1<=len(lines)<=3 and all(x.strip() and width_estimate(x)*17<=384 for x in lines)
+                      and '\n' not in eq['caption'] and width_estimate(eq['caption'])*16<400,
+                      '公式或图题过长，长推导请独立讲解')
             if 'formula' in p:
                 guard(layout=='pair' and ids[1] not in p.get('hold',[]),
                       '公式要放在本屏新出现的右图下面，不得挤动原位参照')
@@ -405,7 +413,7 @@ class Page:
                           best_pt(caption,slot[2],20 if not j else 17,15),False,'center','101B29')
             self.statements((60,439,840,64),items,p.get('point_size',19))
             return
-        dual=layout in ('stage','pair')
+        dual=layout in ('stage','pair','formula-left')
         if dual:
             # Deliberately identical coordinates on first and second pages.
             slots=[(43,96,422,262),(495,96,422,262)]
@@ -414,7 +422,16 @@ class Page:
                 slots[1]=(495,98,422,177)
                 text=p['formula']
                 self.text('equation',text,(490,282,432,62),best_pt(text,417,23,16),False,'center','102946')
-            points=(60,403,840,97) if layout=='pair' else (506,104,393,276)
+            points=(506,104,393,276) if layout=='stage' else (60,403,840,97)
+            if layout=='formula-left':
+                eq=p['left_formula']
+                widest=max(eq['text'].splitlines(),key=width_estimate)
+                self.text('equation-left',eq['text'],(46,105,416,244),
+                          best_pt(widest,392,26,16),False,'center','102946')
+                self.text('formula-title',eq['caption'],(43,362,422,34),
+                          best_pt(eq['caption'],422,20,16),False,'center','101B29')
+                self.credits.append(eq['source'])
+                slots=slots[1:]
         elif layout=='single':
             slots=[(42,98,480,333)]
             cap_y=439

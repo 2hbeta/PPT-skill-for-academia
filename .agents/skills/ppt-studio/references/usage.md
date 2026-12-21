@@ -4,7 +4,7 @@ S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文�
 
 ## 可执行的动作
 
-先看[切页决策表和完整实例](sequence-guide.md)。模板名称可选 `defense`、`agenda`、`sample`、`fields`。以下命令由 Codex 在任务目录执行。第二行的 JSON 是可修改的计划，示例插图指向内置素材。新稿须更换对应的 file、sha256、图题、来源、讲述和身份。内置示例不要用作新研究的证据。
+先看[切页决策表和完整实例](sequence-guide.md)。模板名称可选 `defense`、`agenda`、`sample`、`fields`、`decisions`。以下命令由 Codex 在任务目录执行。第二行的 JSON 是可修改的计划，示例插图指向内置素材。新稿须更换对应的 file、sha256、图题、来源、讲述和身份。内置示例不要用作新研究的证据。
 
 ```text
 studio template defense 成稿/短答辩.pptx
@@ -14,6 +14,29 @@ studio cuts 制稿/计划.json 成稿/复建.pptx
 ```
 
 `cuts` 读取输出文件的完整放映顺序，列出 retain、enter、exit，核对计划中的出场顺序、图源、裁区、位置、图题、公式与备注。按证据含义的人工判断不能交给文件摘要。使用 PowerPoint 手改过的稿件可先 inspect 和 compare，再对照实际投影复核。
+
+### 裁判怎样复核切页
+
+以上最后一条只核对结构，输出 `review=pending`。学术报告还要做[切页合理性复核](cut-judgment.md)。由 Codex 执行下面步骤，无需用户填写评审单。
+
+```text
+studio render 成稿/复建.pptx 复核/第一版
+studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --prepare 复核/待评.json
+```
+
+`render` 成功导出逐页 PNG 后写 `render.json`。用新目录，保留旧稿。将评审单、用户原始要求、原图、放映画面和讲稿交给裁判角色，先不展示写手的选型和理由。单会话也可按裁判要求换角度复读，不得声称调用了另一个模型。查看每张 PNG 及上下游，先查原图和来源，再写 `复核/已评.json`。保留原字段，不改任务、页码、备注、文件名与版本标识。
+
+- 在 `context_observation` 说明封面、导航等前置画面是否影响学生作答。每屏 `observation` 写本屏可见证据。每组 `recommended` 填四种讲法之一，`counterfactual` 写合并、分开或删除中间一步的具体影响。
+- `readable`、`order_ok`、`science_ok` 依次检查可读性、出场顺序、科学依据。填 JSON 布尔值，未核实用 null。用 `reason` 写依据，`verdict` 选 pass、revise 或 pending。返修和待核必须在 `repair` 写明页码、动作或待补材料。若推荐改为另一讲法，不得判现状通过。
+- 校验已填结果。命令成功只表示评审记录可用，必须读取 `review` 结论。revise 触发修订和重审，pending 先补证据。通过后仍要核验整稿。
+
+```text
+studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --review 复核/已评.json
+```
+
+计划、成稿或渲染改变后，用新文件名重新导出、复核。评审单与当前版本绑定。无法使用脚本的旧稿或手改稿可用可信渲染器导出后逐屏按同一标准记录。缺实际画面时只汇报已做的结构检查。不要手填渲染凭证。
+
+### 其他工具
 
 | 用途 | 命令 |
 |---|---|
