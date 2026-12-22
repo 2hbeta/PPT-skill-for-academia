@@ -44,12 +44,16 @@
     "modules": 100,
     "items": 2235
   },
-  "portable_release": 50,
+  "portable_release": 53,
   "sequence_examples": {
     "defense": 9,
     "agenda": 15,
     "sample": 19,
     "fields": 15,
-    "decisions": 11
+    "decisions": 11,
+    "inference": 8,
+    "milestones": 7,
+    "boundary": 16,
+    "portfolio": 6
   }
 }

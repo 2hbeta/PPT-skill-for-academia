@@ -2,9 +2,11 @@
 
 S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文把 `python -I -B "<S>/scripts/studio.py"` 简写为 `studio`。把 `<S>` 换为真实路径。macOS 常用 `python3`。没有同名全局命令。Python 3.10 及以上，脚本只用标准库，不发网络请求、不读取 API 配置。建议先做一次自检。
 
+指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
+
 ## 可执行的动作
 
-先看[切页决策表和完整实例](sequence-guide.md)。模板名称可选 `defense`、`agenda`、`sample`、`fields`、`decisions`。以下命令由 Codex 在任务目录执行。第二行的 JSON 是可修改的计划，示例插图指向内置素材。新稿须更换对应的 file、sha256、图题、来源、讲述和身份。内置示例不要用作新研究的证据。
+先看[切页决策表和完整实例](sequence-guide.md)。四份高分原稿重建范例为 `inference`、`milestones`、`boundary`、`portfolio`。其余模板名称可选 `defense`、`agenda`、`sample`、`fields`、`decisions`。以下命令由 Codex 在任务目录执行。第二行的 JSON 是可修改的计划，示例插图指向内置素材。新稿须更换对应的 file、sha256、图题、来源、讲述和身份。内置示例不要用作新研究的证据。
 
 ```text
 studio template defense 成稿/短答辩.pptx
@@ -17,7 +19,7 @@ studio cuts 制稿/计划.json 成稿/复建.pptx
 
 ### 裁判怎样复核切页
 
-以上最后一条只核对结构，输出 `review=pending`。学术报告还要做[切页合理性复核](cut-judgment.md)。由 Codex 执行下面步骤，无需用户填写评审单。
+以上最后一条只核对结构，输出 `review=pending`。学术报告还要做[切页合理性复核](../judge/cut-judgment.md)。由 Codex 执行下面步骤，无需用户填写评审单。
 
 ```text
 studio render 成稿/复建.pptx 复核/第一版
@@ -90,4 +92,4 @@ studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --r
 
 Windows 注册有 PowerPoint 时自动尝试只读打开新稿并导出 PNG、文字范围和可用时的 PDF。选 `--backend libreoffice` 用已安装的 LibreOffice 转 PDF，有 pdftoppm 时另导出 PNG。也可用 macOS 的 PowerPoint 手动导出 PDF。兼容渲染要复核字体、公式、箭头与行距。若平台拒绝脚本，遵守本机规则，直接在可信 Office 中打开自己生成的稿件另存为 PDF。不要关闭安全保护。工作稿请另存，避免将私人材料留在技能目录。
 
-检查 `text_to_verify` 及逐页实图，尤其是多作者下划线、主标题、坐标、图题、图边、备注指代与残缺文字。无可用渲染工具时，保留可编辑文件并注明只做了结构检查。原工作台工具名在 [能力表](../profiles/tool-map.json)，当前接收方可以用本会话可用的阅读、联网检索、图像查看或渲染功能完成对应步骤。本包不安装 MCP、模型、浏览器和办公软件。
+检查 `text_to_verify` 及逐页实图，尤其是多作者下划线、主标题、坐标、图题、图边、备注指代与残缺文字。无可用渲染工具时，保留可编辑文件并注明只做了结构检查。原工作台工具名在 [能力表](../memory/tool-map.json)，当前接收方可以用本会话可用的阅读、联网检索、图像查看或渲染功能完成对应步骤。本包不安装 MCP、模型、浏览器和办公软件。

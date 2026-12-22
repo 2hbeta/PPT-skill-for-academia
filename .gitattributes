@@ -1,10 +1,13 @@
-# Keep the archive and the unpacked package on identical bytes on all platforms.
-/.agents/** -text
-/example/** -text
-/AGENTS.md -text
-/README.md -text
-/install.py -text
-/manifest.json -text
-/*.txt -text
-/*.zip binary
-/*.sha256 text eol=lf
+# Preserve release hashes on Windows, Linux and macOS.
+* -text
+*.md diff
+*.py diff
+*.json diff
+*.txt diff
+*.ps1 diff
+*.yaml diff
+*.pptx binary
+*.pdf binary
+*.png binary
+*.gz binary
+/.gitattributes export-ignore

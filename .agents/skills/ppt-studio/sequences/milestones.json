@@ -1,0 +1,778 @@
+{
+  "title": "两路探测器的标定",
+  "subtitle": "从共同基准到外推误差　·　模拟演示",
+  "authors": [
+    "示例报告人"
+  ],
+  "presenter": "示例报告人",
+  "affiliation": "教学实验室",
+  "hero": "sensor",
+  "background": "lines",
+  "figures": {
+    "back": {
+      "file": "@assets/cuts/back.png",
+      "sha256": "e2d8a606e1d977b503773549ee3e2902dba5abd326649ccdf23439b748f4ca85",
+      "caption": "探测器 B 的反算结果",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "gain": {
+      "file": "@assets/cuts/gain.png",
+      "sha256": "1b8b34bb2e235769180c850bf1cd468a1842b3a1f4a2e16c709876bd4dddc765",
+      "caption": "相邻采样点的分段增益",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "lines": {
+      "file": "@assets/berry-surface.png",
+      "decorative": true,
+      "source": "制稿包内置主题背景，仅作装饰。",
+      "alt": "抽象响应曲面，装饰示意"
+    },
+    "sensor": {
+      "file": "@assets/cuts/sensor.png",
+      "sha256": "686e43e8cfe14cb5b78235962c9859ef5ef83dcc2cd9892111480a6307bab663",
+      "caption": "两路探测器的读出方式",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "two": {
+      "file": "@assets/cuts/two.png",
+      "sha256": "285b89cd3f8dfc80d54954ff4d073fd5bfc5a9854dbb34163be6ca996e8a1846",
+      "caption": "两路电压与入射功率",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    },
+    "weak": {
+      "file": "@assets/cuts/weak.png",
+      "sha256": "285b8e7c39cb77cfd9f5afbb150a624fce827059e681274ca766e4ec07b667ff",
+      "caption": "低功率区间的共同响应",
+      "source": "模拟教学示例。设 P 的单位为 mW，电压用 V。A 输出 0.2P。B 在 P ≤ 3 时同 A，超过后取 0.6 + 0.05(P − 3)。"
+    }
+  },
+  "audience": "初学仪器标定的学生",
+  "talk_goal": "用一次分段响应解释为何校准关系有适用范围。",
+  "cover": {
+    "notes": "给两路探测器相同的功率。要判断标定关系能用到哪里，先在低功率区建立共同基准。",
+    "seconds": 14
+  },
+  "sections": [
+    {
+      "title": "一次标定的证据顺序",
+      "pages": [
+        {
+          "layout": "custom",
+          "title": "低功率下两路响应一致",
+          "figures": [
+            "weak"
+          ],
+          "elements": [
+            {
+              "kind": "text",
+              "frame": [
+                50,
+                91,
+                211,
+                34
+              ],
+              "text": "共同基准",
+              "size": 18,
+              "bold": true,
+              "color": "104879",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                50,
+                131,
+                211,
+                3
+              ],
+              "fill": "147DB1"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                265,
+                91,
+                211,
+                34
+              ],
+              "text": "适用边界",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                265,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                480,
+                91,
+                211,
+                34
+              ],
+              "text": "增益变化",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                480,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                695,
+                91,
+                211,
+                34
+              ],
+              "text": "外推误差",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                695,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                177,
+                323,
+                62
+              ],
+              "text": "0.20 V/mW",
+              "size": 29,
+              "bold": true,
+              "color": "10547B",
+              "align": "left"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                248,
+                325,
+                112
+              ],
+              "text": "在 0 至 3 mW 内，功率每增加 1 mW，电压升高 0.20 V。",
+              "size": 21,
+              "bold": true,
+              "color": "000000",
+              "align": "left",
+              "arrow": true
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                379,
+                326,
+                80
+              ],
+              "text": "两条曲线在这一区间重合。",
+              "size": 17,
+              "bold": false,
+              "color": "294765",
+              "align": "left"
+            },
+            {
+              "kind": "figure",
+              "key": "weak",
+              "frame": [
+                395,
+                165,
+                520,
+                277
+              ]
+            },
+            {
+              "kind": "text",
+              "frame": [
+                395,
+                445,
+                520,
+                39
+              ],
+              "text": "低功率区间的共同响应",
+              "size": 20,
+              "bold": false,
+              "color": "101B29",
+              "align": "center",
+              "name": "caption:weak"
+            }
+          ],
+          "notes": "图中重叠的两条线对应两路模拟探测器。3 mW 时电压为 0.60 V。在测过的区间，两路共用同一条直线就足够了。",
+          "seconds": 33
+        },
+        {
+          "layout": "custom",
+          "title": "高功率下读数分离",
+          "figures": [
+            "two"
+          ],
+          "elements": [
+            {
+              "kind": "text",
+              "frame": [
+                50,
+                91,
+                211,
+                34
+              ],
+              "text": "共同基准",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                50,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                265,
+                91,
+                211,
+                34
+              ],
+              "text": "适用边界",
+              "size": 18,
+              "bold": true,
+              "color": "104879",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                265,
+                131,
+                211,
+                3
+              ],
+              "fill": "147DB1"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                480,
+                91,
+                211,
+                34
+              ],
+              "text": "增益变化",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                480,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                695,
+                91,
+                211,
+                34
+              ],
+              "text": "外推误差",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                695,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                177,
+                323,
+                62
+              ],
+              "text": "3 mW",
+              "size": 29,
+              "bold": true,
+              "color": "10547B",
+              "align": "left"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                248,
+                325,
+                112
+              ],
+              "text": "超过 3 mW 后，探测器 B 的输出低于 A。",
+              "size": 21,
+              "bold": true,
+              "color": "000000",
+              "align": "left",
+              "arrow": true
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                379,
+                326,
+                80
+              ],
+              "text": "5 mW 时，A 为 1.00 V，B 为 0.70 V。",
+              "size": 17,
+              "bold": false,
+              "color": "294765",
+              "align": "left"
+            },
+            {
+              "kind": "figure",
+              "key": "two",
+              "frame": [
+                395,
+                165,
+                520,
+                277
+              ]
+            },
+            {
+              "kind": "text",
+              "frame": [
+                395,
+                445,
+                520,
+                39
+              ],
+              "text": "两路电压与入射功率",
+              "size": 20,
+              "bold": false,
+              "color": "101B29",
+              "align": "center",
+              "name": "caption:two"
+            }
+          ],
+          "notes": "横轴扩展到 5 mW。蓝线沿原来的方向上升，橙线在 3 mW 后变缓。相同功率下的差距扩大了。",
+          "seconds": 33
+        },
+        {
+          "layout": "custom",
+          "title": "探测器 B 的增益下降",
+          "figures": [
+            "gain"
+          ],
+          "elements": [
+            {
+              "kind": "text",
+              "frame": [
+                50,
+                91,
+                211,
+                34
+              ],
+              "text": "共同基准",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                50,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                265,
+                91,
+                211,
+                34
+              ],
+              "text": "适用边界",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                265,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                480,
+                91,
+                211,
+                34
+              ],
+              "text": "增益变化",
+              "size": 18,
+              "bold": true,
+              "color": "104879",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                480,
+                131,
+                211,
+                3
+              ],
+              "fill": "147DB1"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                695,
+                91,
+                211,
+                34
+              ],
+              "text": "外推误差",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                695,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                177,
+                323,
+                62
+              ],
+              "text": "原增益的 1/4",
+              "size": 29,
+              "bold": true,
+              "color": "10547B",
+              "align": "left"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                248,
+                325,
+                112
+              ],
+              "text": "超过 3 mW 后，B 的增益降至 0.05 V/mW。",
+              "size": 21,
+              "bold": true,
+              "color": "000000",
+              "align": "left",
+              "arrow": true
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                379,
+                326,
+                80
+              ],
+              "text": "分段增益等于电压增量除以功率增量。",
+              "size": 17,
+              "bold": false,
+              "color": "294765",
+              "align": "left"
+            },
+            {
+              "kind": "figure",
+              "key": "gain",
+              "frame": [
+                395,
+                165,
+                520,
+                277
+              ]
+            },
+            {
+              "kind": "text",
+              "frame": [
+                395,
+                445,
+                520,
+                39
+              ],
+              "text": "相邻采样点的分段增益",
+              "size": 20,
+              "bold": false,
+              "color": "101B29",
+              "align": "center",
+              "name": "caption:gain"
+            }
+          ],
+          "notes": "横轴改为采样区间的中点。比较每段的电压增量与功率增量之比，橙色点由 0.20 降到 0.05，蓝色点始终是 0.20。",
+          "seconds": 33
+        },
+        {
+          "layout": "custom",
+          "title": "沿用原标定会低估功率",
+          "figures": [
+            "back"
+          ],
+          "elements": [
+            {
+              "kind": "text",
+              "frame": [
+                50,
+                91,
+                211,
+                34
+              ],
+              "text": "共同基准",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                50,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                265,
+                91,
+                211,
+                34
+              ],
+              "text": "适用边界",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                265,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                480,
+                91,
+                211,
+                34
+              ],
+              "text": "增益变化",
+              "size": 18,
+              "bold": false,
+              "color": "718298",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                480,
+                131,
+                211,
+                3
+              ],
+              "fill": "D5E3EE"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                695,
+                91,
+                211,
+                34
+              ],
+              "text": "外推误差",
+              "size": 18,
+              "bold": true,
+              "color": "104879",
+              "align": "center"
+            },
+            {
+              "kind": "shape",
+              "frame": [
+                695,
+                131,
+                211,
+                3
+              ],
+              "fill": "147DB1"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                177,
+                323,
+                62
+              ],
+              "text": "低估 1.50 mW",
+              "size": 29,
+              "bold": true,
+              "color": "10547B",
+              "align": "left"
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                248,
+                325,
+                112
+              ],
+              "text": "沿用低功率标定，5 mW 的输入只会被读成 3.50 mW。",
+              "size": 21,
+              "bold": true,
+              "color": "000000",
+              "align": "left",
+              "arrow": true
+            },
+            {
+              "kind": "text",
+              "frame": [
+                56,
+                379,
+                326,
+                80
+              ],
+              "text": "误差来自超出原标定范围的换算。",
+              "size": 17,
+              "bold": false,
+              "color": "294765",
+              "align": "left"
+            },
+            {
+              "kind": "figure",
+              "key": "back",
+              "frame": [
+                395,
+                165,
+                520,
+                277
+              ]
+            },
+            {
+              "kind": "text",
+              "frame": [
+                395,
+                445,
+                520,
+                39
+              ],
+              "text": "探测器 B 的反算结果",
+              "size": 20,
+              "bold": false,
+              "color": "101B29",
+              "align": "center",
+              "name": "caption:back"
+            }
+          ],
+          "notes": "横轴是真实输入，纵轴是反算功率。最右端的橙点比蓝线低 1.50 mW。这里检验的是沿用旧标定的后果。",
+          "seconds": 33
+        }
+      ]
+    }
+  ],
+  "navigation": "none",
+  "summary": {
+    "title": "两路探测器的标定",
+    "points": [
+      "输入功率不超过 3 mW 时，两路响应在本模型中重合。",
+      "在较高功率段，探测器 B 的增益降至低功率段的四分之一。",
+      "若沿用低功率标定，5 mW 会被低估为 3.50 mW。新标定还需要独立检验。"
+    ],
+    "notes": "把四步连起来看，低功率区的一致性并不能保证高功率区仍可共用标定关系。",
+    "seconds": 27,
+    "source": "本示例的模拟数据，见各页模型设定与图注。"
+  },
+  "closing": {
+    "notes": "谢谢大家，欢迎讨论。",
+    "seconds": 5
+  }
+}

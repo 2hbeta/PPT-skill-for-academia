@@ -83,6 +83,10 @@ def install(folder, manifest):
     dest = parent / SKILL.name
     expected = {p[len(SKILL.as_posix())+1:]:d for p,d in manifest.items()
                 if p.startswith(SKILL.as_posix()+'/')}
+    # Only the standalone skill needs a copy of the visible root template.
+    template = 'templates/academic-request.txt'
+    request = '学术PPT需求模板.txt'
+    expected[template] = manifest[request]
     require('integrity.json' in expected and 'SKILL.md' in expected, '不存在完整技能清单')
     require(not dest.is_symlink(), '已有同名链接，未更改')
     if dest.exists():
@@ -94,7 +98,7 @@ def install(folder, manifest):
         for rel in expected:
             p = temporary / rel
             p.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(SOURCE / rel, p)
+            shutil.copyfile(BASE / request if rel == template else SOURCE / rel, p)
         verified(temporary, expected)
         # A Windows file scanner may briefly retain a handle after verification.
         for attempt in range(7):
@@ -127,7 +131,7 @@ def main():
                 '请保留完整目录结构')
         check_files(BASE, records)
         result = run(SOURCE, 'check')
-        print('原包校验通过',len(records),'个文件，含',result['instructions'],'条风格规则。')
+        print('V'+str(result['release']),'原包校验通过',len(records),'个文件，含',result['instructions'],'条风格规则。')
         print('风格版本',result['versions'],'· 复建样稿',result['demo']['pages'],
               '页，讲稿',result['demo']['seconds'],'秒。')
         print('课堂数据样稿',result['classroom']['pages'],'页，讲稿',result['classroom']['seconds'],'秒。')

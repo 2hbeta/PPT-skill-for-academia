@@ -24,7 +24,7 @@ GUIDE = {
     'parallel': '一个判断的简单趋势同时看，避免多翻一页。',
     'split': '读法不同、参照已失效或图太密时，独立放大各自讲。',
 }
-TEMPLATES = {'defense':9, 'agenda':15, 'sample':19, 'fields':15, 'decisions':11}
+TEMPLATES = {'defense':9, 'agenda':15, 'sample':19, 'fields':15, 'decisions':11, 'inference':8, 'milestones':7, 'boundary':16, 'portfolio':6}
 
 def frames(section):
     for item in section['pages']:

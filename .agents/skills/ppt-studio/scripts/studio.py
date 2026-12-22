@@ -24,8 +24,11 @@ import math
 import audit
 import native
 import layout_rank
+import catalog
 import reveals
 import cut_review
+import target_review
+import cases as case_library
 import wording
 from native import guard, read_spec as load
 
@@ -39,9 +42,9 @@ def text(obj):
     return json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)
 
 def profile(key):
-    dist=load(ROOT/'profiles'/'version.json')
+    dist=load(ROOT/'memory'/'version.json')
     guard(key in dist['profiles'],'风格名不正确')
-    entry=load(ROOT/'profiles'/(key+'.pptprofile.json'))
+    entry=load(ROOT/'memory'/(key+'.pptprofile.json'))
     p=entry['payload']
     guard(entry['format']=='ppt-studio.profile/1' and digest(canonical(p))==entry['sha256']==dist['profiles'][key]['sha256'],'风格校验失败 '+key)
     return p
@@ -58,8 +61,12 @@ def brief(a):
             acad=p['academic']
             blocks['cuts']=reveals.GUIDE
             blocks['strategies']=cut_review.STRATEGIES
-            blocks['decision_and_review']='由讲述目的和图像决定四类策略，独立核对相邻投影和备注，缺少实页或读图证据不能通过。见 references/cut-judgment.md。'
+            blocks['decision_and_review']='由讲述目的和图像决定四类策略，独立核对相邻投影和备注，缺少实页或读图证据不能通过。见 judge/cut-judgment.md。'
             blocks['examples']={'decisions':'同一组数据，四种讲法，第 2、3–4、5–7、8–9 页','defense':'5 分钟答辩，第 3–4、5–7 页','agenda':'多章导航与同装置换结果','sample':'样品对照与同屏','fields':'读基准再合看'}
+            blocks['academic_request']=['用途和听众','主讲人、单位、地点及可选信息','首页背景偏好','科学主线和分问题','本地与网络资料范围','篇幅及是否硬限','用户明确的目标分']
+            blocks['before_layout']='先读 references/academic-start.md。先写目标和讲述次序，再找原始证据，修订科学计划。用封面候选、相邻证据和反例检验方案。'
+            blocks['review']='当用户给出迭代目标时，按 judge/goal.md 逐版本执行 goal。总分不能抵消封面、证据、切页或讲稿等缺陷。'
+            blocks['examples'].update(milestones='按同一线索展示进展，第 2–5 页',inference='固定研究对象分步解释，第 2–5 页',boundary='观察、解释、区分性验证，第 4–14 页')
             blocks['wording']=wording.wording_guidance(acad['page'],a.request)
             blocks['timing']=layout_rank.pagination_guidance(acad['defaults'])
             blocks['priority']='本次明确要求及可靠科研证据优先。多章保留全目录和每章入口，篇幅估计不挤占关键证据。'
@@ -67,10 +74,10 @@ def brief(a):
     return sections
 
 def note_dist():
-    return load(ROOT/'profiles/version.json')
+    return load(ROOT/'memory/version.json')
 
 def prompt(a):
-    data=json.loads(gzip.decompress((ROOT/'references/prompts.json.gz').read_bytes()))
+    data=json.loads(gzip.decompress((ROOT/'archive/prompts.json.gz').read_bytes()))
     if a.module=='list':
         return {k:len(v)for k,v in data.items()}
     guard(a.module in data,'找不到模块。用 prompts list 查看可用模块。')
@@ -162,6 +169,14 @@ def cuts(a):
     if a.prepare or a.review:
         guard(a.renders is not None,'需要 --renders 实际渲染目录')
         packet=cut_review.packet(book,result,a.plan.read_bytes(),data,a.renders)
+        if a.cmd=='goal':
+            packet=target_review.form(packet,result,a.brief.read_text(encoding='utf-8-sig'))
+            if a.prepare:
+                guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
+                out=save(a.prepare,text(packet).encode('utf8'))
+                return dict(review='pending',pages=result['count'],file=str(out),
+                            next_action='先看本版实际画面、备注及原始证据，填写整稿和切页评审，最后才核对目标分。')
+            return target_review.decide(book,packet,load(a.review),a.target,profile('academic')['rubric'],weighted)
         if a.prepare:
             guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
             out=save(a.prepare,text(packet).encode('utf8'))
@@ -206,15 +221,24 @@ def selfcheck(a=None):
     manifest=load(ROOT/'integrity.json')
     expected=set(manifest['files'])
     present={p.relative_to(ROOT).as_posix()for p in ROOT.rglob('*')if p.is_file() and '__pycache__' not in p.parts and p.name not in ('integrity.json','.DS_Store','Thumbs.db')}
+    # Installers copy the single root request form into standalone skills only.
+    installed = 'templates/academic-request.txt'
+    if installed in present:
+        request = ROOT / installed
+        present.remove(installed)
+    else:
+        request = ROOT.parents[2] / '学术PPT需求模板.txt'
+    guard(request.is_file() and not request.is_symlink() and digest(request.read_bytes())==manifest['request_sha256'],'七项需求模板缺失或不一致')
     guard(expected==present,'技能目录不完整或有未登记内容 '+str(sorted(expected^present)[:6]))
     for rel,h in manifest['files'].items():
         f=ROOT/rel
         guard(native.inside(f.resolve(),ROOT) and not f.is_symlink() and digest(f.read_bytes())==h,'文件被改动或丢失 '+rel)
     profiles={k:profile(k) for k in info['profiles']}
+    catalog.verify(profiles, info)
     ac=profiles['academic']['academic']
-    actual=(ROOT/'references/original-skill.md').read_text('utf-8')
+    actual=(ROOT/'archive/original-skill.md').read_text('utf-8')
     guard(actual.split('---',2)[2].strip()==ac['contract']['skill'],'工作台内置技能与导出契约不符')
-    guard(wording.enabled({'single_page':ac['page']}) and wording.wording_guidance(ac['page']) in (ROOT/'references/academic.md').read_text('utf-8'),'个性化措辞层未生效')
+    guard(wording.enabled({'single_page':ac['page']}) and wording.wording_guidance(ac['page']) in (ROOT/'memory/academic.md').read_text('utf-8'),'个性化措辞层未生效')
     d=load(ROOT/'demo/expect.json')
     guard(rank_rows(d['layouts'])==d['ranked'],'排版决策偏差')
     b,payload,report=make(ROOT/'demo/plan.json')
@@ -226,8 +250,8 @@ def selfcheck(a=None):
     guard(len(lp)==7 and labreport['notes']==7 and lab.rows[-1]['time_end']==180,'数据案例页数、备注或时长错误')
     guard(lp[2]['pictures']['figure:A']==lp[4]['pictures']['figure:A'] and
           lp[2]['positions']['caption:A']==lp[4]['positions']['caption:A'],'跨章节共享图位置改变')
-    arc=json.loads(gzip.decompress((ROOT/'references/prompts.json.gz').read_bytes()))
-    guard(sum(map(len,arc.values()))==info['prompt_archive']['items'],'模板词库不完整')
+    arc=json.loads(gzip.decompress((ROOT/'archive/prompts.json.gz').read_bytes()))
+    guard(len(arc)==info['prompt_archive']['modules'] and sum(map(len,arc.values()))==info['prompt_archive']['items'],'模板词库不完整')
     examples={}
     guard(set(reveals.PATTERNS)==set(cut_review.STRATEGY)==set(reveals.GUIDE),'未覆盖所有出场方式')
     for name,count in reveals.TEMPLATES.items():
@@ -238,7 +262,8 @@ def selfcheck(a=None):
             guard([g['strategy'] for g in cases]==['together','focus','chain','separate'] and
                   all(g['goal'] and g['alternative'] for g in cases),'四种讲法或依据缺失')
         examples[name]=count
-    return dict(integrity='通过',sequences=examples,files=len(expected),workbench=info['workbench'],versions={k:p['revision']for k,p in profiles.items()},
+    guard(examples==info['sequence_examples'],'版本登记与实际可重建模板不一致')
+    return dict(integrity='通过',release=info['portable_release'],case_index=case_library.validate(),sequences=examples,files=len(expected),workbench=info['workbench'],versions={k:p['revision']for k,p in profiles.items()},
                 instructions=sum(len(p['rules'])for p in profiles.values()),academic_criteria=len(profiles['academic']['criteria']),
                 policy=info['rules'],demo=short(b,payload,report),classroom=short(lab,labfile,labreport),
                 note='合格仅指离线迁移与结构复现，未调用外部模型、搜索或本机渲染。')
@@ -311,6 +336,7 @@ def main():
         return p
     sub('check',selfcheck)
     sub('doctor',doctor)
+    case_library.commands(sub)
     q=sub('brief',brief)
     q.add_argument('mode',choices=['academic','teaching','defense','group','business','interview'])
     q.add_argument('--request',default='')
@@ -330,6 +356,15 @@ def main():
     q.add_argument('deck',type=Path)
     q.add_argument('--renders',type=Path)
     action=q.add_mutually_exclusive_group()
+    action.add_argument('--prepare',type=Path)
+    action.add_argument('--review',type=Path)
+    q=sub('goal',cuts)
+    q.add_argument('plan',type=Path)
+    q.add_argument('deck',type=Path)
+    q.add_argument('--brief',required=True,type=Path)
+    q.add_argument('--renders',required=True,type=Path)
+    q.add_argument('--target',type=float,help='用户指定的百分制目标，复评时必填')
+    action=q.add_mutually_exclusive_group(required=True)
     action.add_argument('--prepare',type=Path)
     action.add_argument('--review',type=Path)
     q=sub('build',build)
