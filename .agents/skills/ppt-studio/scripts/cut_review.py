@@ -45,11 +45,23 @@ def images(folder, total):
         result[name]=digest(raw)
     return result
 
-def bind(folder, payload, total):
+def bind(folder, payload, total, pdf=None):
     """Called by the renderer right after a successful export."""
     rows=images(folder,total)
     receipt=dict(deck=digest(payload),images=rows)
+    if pdf is not None and pdf.is_file():
+        import pdf_proof
+        receipt['pdf']=pdf_proof.make_proof(folder,pdf,total)
     (folder/'render.json').write_text(json.dumps(receipt,indent=2),encoding='utf8')
+    return receipt.get('pdf')
+
+def verified_render(folder, deck_data, total):
+    fp=folder/'render.json'
+    guard(fp.is_file(),'未绑定实际画面，先用 render 导出本稿。切页语义仍待核。')
+    receipt=json.loads(fp.read_bytes())
+    guard(isinstance(receipt,dict) and receipt.get('deck')==digest(deck_data)
+          and receipt.get('images')==images(folder,total),'成稿或渲染已变，请重新 render 再复核')
+    return receipt
 
 def units(book):
     # Include undecorated, adjacent body pages from older plans. Navigation
@@ -78,12 +90,11 @@ def units(book):
     return result
 
 def packet(book, actual, plan_data, deck_data, folder):
-    fp=folder/'render.json'
-    guard(fp.is_file(),'未绑定实际画面，先用 render 导出本稿。切页语义仍待核。')
-    receipt=json.loads(fp.read_bytes())
-    guard(receipt==dict(deck=digest(deck_data),images=images(folder,actual['count'])),
-          '成稿或渲染已变，请重新 render 再复核')
-    bundle=digest(plan_data+b'\0'+json.dumps(receipt,sort_keys=True).encode())
+    receipt=verified_render(folder,deck_data,actual['count'])
+    # Optional companion files are checked separately at handoff. They must
+    # not invalidate prior evidence about unchanged slides and speaker notes.
+    identity={k:receipt[k] for k in ('deck','images')}
+    bundle=digest(plan_data+b'\0'+json.dumps(identity,sort_keys=True).encode())
     prompts=[]
     for group in units(book):
         ids=group['pages']

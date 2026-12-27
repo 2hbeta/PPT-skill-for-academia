@@ -57,6 +57,9 @@ def decide(book, expected, result, target, weights, weighted, previous=None):
               name+' 要有可定位的依据页码')
         if name=='cover':
             guard(1 in pages, '封面必须核对第 1 页')
+        if name=='navigation':
+            missing=[i for i,p in enumerate(book.pages,1) if p['kind']=='agenda' and i not in pages]
+            guard(not missing,'目录复核未逐页覆盖全目录与各章定位页 '+str(missing))
         if name=='subject':
             guard({1,n}<=set(pages),'代表图要核对首尾两页')
         if name in ('titles','arrows'):

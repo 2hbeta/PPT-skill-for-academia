@@ -59,6 +59,74 @@ def exported(slide, strict=False):
             warnings.append('缺少独立的封面或致谢代表图')
     return warnings
 
+def chapter_style(shape, info, colors):
+    """Strict native export only. An '-on' label alone proves no visible emphasis."""
+    on=info['name'].endswith('-on')
+    # Read every visible run, including runs split by the editor. Leave clean
+    # paragraphs unchanged so earlier slide review fingerprints remain usable.
+    hidden=reader.find(shape,'p:nvSpPr/p:cNvPr').get('hidden') in ('1','true','on')
+    for row in info['rows']:
+        para=shape.findall('p:txBody/a:p',reader.NS)[row['index']-1]
+        runs=[r for r in para if reader.tag(r) in ('r','fld') and reader.text(r).strip()]
+        if hidden or not runs:
+            row['chapter_problem']='章名不可见'
+            continue
+        for run in runs:
+            ink=reader.color(reader.find(run,'a:rPr/a:solidFill'),colors)
+            props=reader.find(run,'a:rPr')
+            bold=props is not None and props.get('b') in ('true','1','on')
+            # These are the two actual fills used by native.Page.spread.
+            if (ink or '').upper()!=('101F34' if on else '889AAE') or bold!=on:
+                row['chapter_problem']='本章需深色加粗' if on else '其他章节应浅色显示'
+                break
+
+def navigation_issues(book,report,add):
+    """Derive the required chapter boundaries independently of the rendered route."""
+    sections=book.s['sections']
+    mode=native.navigation(book.s)
+    if mode=='none' and len(sections)>1:
+        reason=book.s.get('navigation_reason')
+        if not isinstance(reason,str) or not reason.strip():
+            add('navigation',[1],'多章需目录定位，明确要求省略时须注明')
+    topics=[sec['title'].strip().replace('\n','') for sec in sections]
+    if mode!='none' and len(set(topics))!=len(topics):
+        add('navigation',[1],'章节标题重复，请区分各章的听众任务')
+    # Include every physical evidence step, even if it shares a title or image.
+    route=[('cover',None)]
+    if mode=='separate':
+        route.append(('agenda',0))
+    for j,sec in enumerate(sections,1):
+        if mode!='none':
+            route.append(('agenda',j))
+        for item in sec['pages']:
+            n=len(item['steps']) if item.get('layout')=='sequence' else 1
+            route.extend([('body',j)]*n)
+    route.extend([('summary',None),('closing',None)])
+    actual=[(p['kind'],p.get('section') if p['kind'] in ('agenda','body') else None)
+            for p in book.pages]
+    if actual!=route or len(report['pages'])!=len(route):
+        first=next((i for i,(a,b) in enumerate(zip(route,actual),1) if a!=b),
+                   min(len(route),len(actual),len(report['pages'])))
+        add('navigation',[first],'目录或章节顺序不完整，按计划恢复总览、逐章入口和各章全部正文')
+        return
+    for i,((kind,current),slide) in enumerate(zip(route,report['pages']),1):
+        if kind!='agenda':
+            continue
+        keys=[f"chapter-{j}-"+('on' if current in (0,j) else 'off') for j in range(1,len(topics)+1)]
+        if {k for k in slide['text'] if k.startswith('chapter-')}!=set(keys):
+            add('navigation',[i],'章节缺失、重复或高亮错章，按计划恢复每个章名')
+            continue
+        bottom=0
+        for key,topic in zip(keys,topics):
+            box=slide['positions'].get(key)
+            if slide['text'][key]!=topic or not box or min(box[2:])<=0 or box[1]<bottom-1:
+                add('navigation',[i],'恢复章节顺序、文字及可见位置 · '+topic)
+            if box:bottom=box[1]+box[3]
+            rows=slide['paragraphs'].get(key,[])
+            fault=next((r['chapter_problem'] for r in rows if 'chapter_problem' in r),None)
+            if fault or not rows:
+                add('navigation',[i],(fault or '无法读取章节文字')+' · '+topic)
+
 def problems(book, report):
     issues=[]
     def add(code, pages, action):
@@ -76,8 +144,7 @@ def problems(book, report):
                 add('subject',[i],'右下角代表图缺失或位置错误')
     if not spec.get('background') and not book.series:
         add('background',[1,last],'选用经核实的主题或单位主视觉，也可用本次真实数据制作 data_cover')
-    if len(spec['sections'])>1 and spec.get('navigation')=='none' and not spec.get('navigation_reason','').strip():
-        add('navigation',[1],'多章需目录定位，明确要求省略时须注明')
+    navigation_issues(book,report,add)
     for i,(plan,slide) in enumerate(zip(book.pages,report['pages']),1):
         if slide['hidden']:
             add('hidden',[i],'实际放映隐藏了本页，请复核')
@@ -202,4 +269,17 @@ def regression(folder,audit):
     native.guard(not problems_in(corrected),'恢复逐屏读法后仍有缺陷')
     native.guard(title_issue('为什么两路输出不同？') and title_issue('过长标题'*10)
                  and not title_issue('两路输出的差异'),'标题筛查异常')
+    # Keep names and notes intact while making the active chapter pale.
+    multi=native.read_spec(folder/'agenda.json')
+    multi.pop('navigation',None)
+    book=native.Book(multi,folder)
+    native.guard(book.pages[1]['kind']=='agenda' and book.pages[1]['section']==0,
+                 '新多章稿应先给完整总览')
+    parts=audit.files(book.generate())
+    path='ppt/slides/slide3.xml'
+    parts[path]=parts[path].replace(b'101F34',b'889AAE')
+    flags=audit.verify(book,native.pack(parts))['defects']
+    native.guard(any(e['code']=='navigation' and e['pages']==[3] for e in flags),
+                 '未发现章节高亮在导出后丢失')
+    before.add('navigation')
     return sorted(before)

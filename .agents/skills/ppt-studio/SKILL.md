@@ -3,7 +3,7 @@ name: ppt-studio
 description: "用个人 PPT 工作室的风格、证据流程与评分规则制作、改写、续做和评审可编辑的 PowerPoint。适用于论文 PDF、手稿 Word、原始图表、教学专题、学术会议、组会、答辩、面试及企业汇报。Use for evidence-based PPTX talks, slide reviews and revisions with speaker notes."
 ---
 
-# PPT 核心包 v54.1
+# PPT 核心包 v54.2
 
 **学术新稿必读 [制稿与验收](references/delivery.md)**。确认 `brief` 的当前规则。封面和致谢要有右下研究对象小图，标题简短客观、不用问句，主要结论为黑色加粗的原生箭头项目符号。正文比较依科学目的分组。交付须对照最新 PPTX 与实页，逐项纠错。使用内置工具时 `build` 输出草稿，读 `defects` 并自行修复。无指定分数用 `finish`，有目标用 `goal`。二者均含切页核对，无须重复填单。`check`、`inspect`、`cuts` 与总分都不能单独验收。
 
@@ -29,6 +29,8 @@ description: "用个人 PPT 工作室的风格、证据流程与评分规则制�
 续做或在已有项目制稿时，如果项目有 `.ppt-studio/preferences.md` 和本任务的进度记录，读取其中经用户确认的适用条件。技能自带文件提供通用基线，不携带其他用户的项目身份。只有原始图表时可读 [课堂数据案例](lab/SOURCES.md) 和 [第二份计划](lab/plan.json)。在获得可靠数字和核实单位后可选用 `data_cover` 做题图。生成后用 `notes` 从最终 PPTX 导出讲稿，避免另写的讲稿与文件不同。
 
 ## 执行到交付
+
+先用 `preflight 计划.json` 对照本次要求，核对适用偏好、例外和章节。多章新稿默认 `separate`，从示例复制时也检查该选项。每张总览和章节页都要有实页复核依据。只交 PPTX 就核实本稿，另交 PDF 或放映网页时，严格按[交付文件核对](references/delivery.md#交付文件核对)运行 `delivery` 并将附件路径带入 `finish` 或 `goal`。网页默认路线须走完原稿全部页，主题配对不可漏页。遗漏或错序须另存返修，再用实交路径复验。
 
 学术报告、组会、教学、答辩及其评审或修订都要执行[四种讲法与切页裁判](judge/cut-judgment.md)。判断在语言模型读图和理解任务后作出，不交给页数或模板自动决定。按[出场方式与实例](references/sequence-guide.md)对照最相近的一组实页。短答辩参考[第 5–7 页](sequences/bridge.png)。只迁移讲法，不复用示例的身份、数字或结论。
 

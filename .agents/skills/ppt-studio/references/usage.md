@@ -2,7 +2,7 @@
 
 S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文把 `python -I -B "<S>/scripts/studio.py"` 简写为 `studio`。把 `<S>` 换为真实路径。macOS 常用 `python3`。没有同名全局命令。Python 3.10 及以上，脚本只用标准库，不发网络请求、不读取 API 配置。建议先做一次自检。
 
-科研新稿按 [V54.1 制稿与验收](delivery.md) 做整稿复核，指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
+科研新稿按 [V54.2 制稿与验收](delivery.md) 做整稿复核，指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
 
 ## 可执行的动作
 
@@ -65,7 +65,7 @@ studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --r
 - **整稿**。`title` 必填。`subtitle date place affiliation email presenter` 为独立可选字符串。`authors` 为依原顺序的姓名数组，也可用 `{"name":"姓名","marker":"1*"}`，多人须用 `presenter` 精确匹配唯一姓名。文献讲解可仅填报告人，论文作者放进出处。`font` 可指定本机已有的东亚字体，注意替换后实测。`thanks` 默认“谢谢”。
 - **背景和代表图**。`background` 和 `hero` 分别填 figures 的键。前者必须是允许填满裁剪的装饰图，后者等比显示。`shade` 用深色调暗明亮背景，范围 0–100000。内置 `@assets/berry-surface.png` 和 `@assets/ferroelectric-wave.png` 仅适合相关主题。空背景会显示深蓝占位，最终稿优先选择能代表课题的素材。不得把有坐标的实验数据当满幅裁切背景。
 - **图片**。`figures` 为唯一键到对象的字典。`file` 填本计划同级或子目录 PNG/JPEG，或上述内置路径。不要给绝对路径或上级路径。`source` 逐图给作者、文章、图号、许可与改动说明，私人数据可用内部样品和文件标识。`caption` 是简短下图题，`alt` 可补充可访问性文字。`decorative:true` 限背景。`sha256` 可核验源图。`crop:[左,上,宽,高]` 与 `masks:[[左,上,宽,高]]` 全都按原图像素，从左上算，遮罩要在裁区内。PPTX 保留完整嵌入图和可移除遮罩。**裁切无法脱敏**。分享前确保全部嵌入内容都允许公开。
-- **节奏**。`cover`、`closing` 分别给 `seconds` 正整数和 `notes` 字符串。`sections` 是有序数组，每章有 `title`、可选的 `transition` 备注和非空 `pages`。`navigation` 默认 combined，即全目录兼第一章高亮，随后各章约一秒定位。separate 会多一页总览。none 只在确实不需要目录时用，多章须写 `navigation_reason`。总览默认 10 秒可用 `overview_seconds` 修改。只有用户严格限定总数时才设置顶层 `exact_pages`。顶层 `seconds` 可省略，若给出必须等于全稿含转场时长之和。时间记录在讲者备注里，不强制自动翻页。
+- **节奏**。`cover`、`closing` 分别给 `seconds` 正整数和 `notes` 字符串。`sections` 是有序数组，每章有 `title`、可选的 `transition` 备注和非空 `pages`。多章默认 `navigation=separate`，总览之后每章分别高亮约一秒。单章默认 combined，明确选择 combined 时第一个目录页同时高亮第一章。none 只在确实不需要目录时用，多章须写 `navigation_reason`。总览默认 10 秒可用 `overview_seconds` 修改。只有用户严格限定总数时才设置顶层 `exact_pages`。顶层 `seconds` 可省略，若给出必须等于全稿含转场时长之和。时间记录在讲者备注里，不强制自动翻页。
 - **正文**。每页给 `title`、`notes`、正整数 `seconds`、`figures` 键数组与 `points` 结论数组。要点可为字符串或 `{"text":"…","bold":true,"arrow":true,"size":21}`。`source` 补充事实来源，无图页必填。`summary` 单独给标题、要点、来源、秒数和备注，自动在致谢前插入。不要再手工加入目录、封面或致谢页。
 - **正文版式**。`layout` 可选 text 无图、single 左图右文、wide 宽图、pair 双图。stage 放一幅左图，下一页必须是同标题且第一幅图相同的 pair。`hold` 可列必须与上一页位置、内容和裁区相同的图键。用图例时至少核对左右图题和单位。不能通过时先找遗漏或裁区问题，不要为过检查硬删数据。
 - **自定义画面**。`layout:"custom"` 仍有页眉页码，`elements` 按叠放顺序列出全部内容，`points` 不自动显示。frame 为 960 × 540 磅画布下的左、上、宽、高，正文通常留在 y=90–500。`{"kind":"figure","key":"id","frame":[42,100,410,276]}` 需与 figures 数组顺序一致，另放图题。`{"kind":"text","text":"结论","bold":true,"arrow":true,"align":"left","size":21,"color":"000000","frame":[500,180,410,85]}`。`{"kind":"shape","type":"rightArrow","fill":"276CCA","frame":[450,202,34,18]}`。允许 rect、roundRect、ellipse、四方向箭头、triangle 和 diamond。需要复杂图表或原生公式时用可用的等价编辑工具保留可编辑性。
@@ -87,6 +87,10 @@ studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --r
 ```
 
 选择本项目内有标题行的 UTF-8 CSV。可用 `sha256` 锁定原始文件。只适合点数少、横轴严格递增、数值完整且可读的序列，保留输入精度，单位由撰稿者核对。非单值、磁滞回线、密集谱图、缺测或有误差棒时应选完整的原图呈现。不要移除不符合预期的点。题图只为帮助理解，不能替代正文证据。修改 CSV 后请重新核图、核文、核算，不能只更新封面。
+
+## 核对交付物
+
+制稿前用 `studio preflight 计划.json`。交付 PDF、单稿网页或双稿对照时，按[核验与返修命令](delivery.md#交付文件核对)使用 `studio delivery`。
 
 ## 实际渲染
 

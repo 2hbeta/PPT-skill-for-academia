@@ -27,6 +27,8 @@ import layout_rank
 import catalog
 import reveals
 import cut_review
+import delivery
+import playback
 import target_review
 import review_evidence
 import slide_reader
@@ -75,6 +77,7 @@ def brief(a):
             blocks['wording']=wording.wording_guidance(acad['page'],a.request)
             blocks['timing']=layout_rank.pagination_guidance(acad['defaults'])
             blocks['priority']='本次明确要求及可靠科研证据优先。多章保留全目录和每章入口，篇幅估计不挤占关键证据。'
+            blocks['handoff']='先按本次需求列出适用偏好和例外。新多章稿默认 separate。执行 preflight 确认目录、代表图、证据组、短标题和原生箭头，附送 PDF 或网页时用 delivery 核实完整路线。'
         sections.append(blocks)
     return sections
 
@@ -183,9 +186,14 @@ def short(b,payload,report):
     return dict(pages=report['count'],agenda=[s['page'] for s in b.rows if s['kind']=='agenda'],seconds=b.rows[-1]['time_end'],
                 notes=report['notes'],pictures=report['distinct_pictures'],sha256=digest(payload),
                 part_fingerprint=content_fingerprint(payload),warnings=report['warnings'],
-                preferences=policy(b),defects=report['defects'],
+                preferences=policy(b),checklist=delivery.checklist(b),defects=report['defects'],
                 review='revise' if report['defects'] else 'pending',
                 status='草稿。先修复 defects，再 render 和 finish。指定目标分时改用 goal。')
+
+def preflight(a):
+    b=native.Book(load(a.plan),a.plan.resolve().parent)
+    return dict(preferences=policy(b),checklist=delivery.checklist(b),
+                status='制稿前适用清单。确认本次例外，仍需 build 和逐页复核。')
 
 def build(a):
     path=ROOT/('lab/plan.json' if a.classroom else 'demo/plan.json') if a.cmd=='demo' else a.plan
@@ -257,19 +265,28 @@ def cuts(a):
             packet['source']='external' if a.plan is None else 'plan'
             packet['deck_sha256']=digest(data)
             packet['warnings']=result['warnings']
+            packet['companions']=delivery.requested(a)
             if a.prepare:
                 guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
                 out=save(a.prepare,text(packet).encode('utf8'))
                 return dict(review='revise' if result['defects'] else 'pending',defects=result['defects'],
                             pages=result['count'],file=str(out),source=packet['source'],
                             changed_pages=[r['page'] for r in packet['pages'] if r['revision'] in ('added','changed')],
+                            companions=packet['companions'],
+                            navigation=[i for i,p in enumerate(book.pages,1) if p['kind']=='agenda'],
                             next_action='先看本版实际画面、备注及原始证据，填写整稿和切页评审，最后才核对目标分。')
             submitted=load(a.review)
+            guard(set(submitted.get('companions',[]))<=set(packet['companions']),
+                  '本轮声明的交付文件未全部提供，请补齐 PDF 或放映网页及配套原稿')
             guard(all(submitted.get(k)==packet[k] for k in ('source','deck_sha256')),'稿件或来源改变，重新准备评审')
             guard(submitted.get('policy')==packet['policy'],'生效偏好已改变，重新核对当前版本')
             if a.cmd=='goal':
                 guard(a.target is not None,'目标评分复核需要 --target 分数')
             verdict=target_review.decide(book,packet,submitted,getattr(a,'target',None),profile('academic')['rubric'],weighted,history.old)
+            if packet['companions']:
+                check=delivery.run(a)
+                guard(check['decks'][0]['sha256']==packet['deck_sha256'],'核查期间原稿已变化')
+                delivery.gate(verdict,check)
             history.record(verdict['receipt'])
             return dict(verdict,source=packet['source'],history=str(history.path),warnings=result['warnings'])
         if a.prepare:
@@ -365,7 +382,7 @@ def selfcheck(a=None):
         examples[name]=count
     guard(examples==info['sequence_examples'],'版本登记与实际可重建模板不一致')
     guard(not report['defects'] and not labreport['defects'],'随包计划未通过偏好检查')
-    checks=preferences.regression(ROOT/'sequences',audit)
+    checks=preferences.regression(ROOT/'sequences',audit)+playback.regression()
     return dict(integrity='通过',release=info['portable_release'],case_index=case_library.validate(),sequences=examples,files=len(expected),workbench=info['workbench'],versions={k:p['revision']for k,p in profiles.items()},
                 instructions=sum(len(p['rules'])for p in profiles.values()),academic_criteria=len(profiles['academic']['criteria']),
                 policy=info['rules'],preference_tests=checks,demo=short(b,payload,report),classroom=short(lab,labfile,labreport),
@@ -420,8 +437,8 @@ def render(a):
         width,height=[value/12700 for value in rep['size']]
         check=[{'page':r['page'],'shape':r['id']}for r in rows if r['x']<-.5 or r['y']<-.5 or r['x']+r['w']>width+1 or r['y']+r['h']>min(height,r['end'])+1]
         guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
-        cut_review.bind(dest,payload,rep['count'])
-        return dict(renderer='PowerPoint',pages=rep['count'],text_to_verify=check,preview=str(dest),reminder='逐页看图并连续核对相邻画面。')
+        proof=cut_review.bind(dest,payload,rep['count'],dest/'presentation.pdf')
+        return dict(renderer='PowerPoint',pages=rep['count'],text_to_verify=check,preview=str(dest),pdf_proof=proof,reminder='逐页看图并连续核对相邻画面。')
     soffice=office_app()
     guard(soffice,'未找到可用的渲染器。请用本机 PowerPoint 导出 PDF 或 PNG 核查。')
     dest.mkdir(parents=True)
@@ -429,6 +446,7 @@ def render(a):
         subprocess.run([soffice,'-env:UserInstallation='+Path(d).resolve().as_uri(),'--headless','--convert-to','pdf','--outdir',str(dest),str(src)],check=True,timeout=300)
     pdf=dest/(src.stem+'.pdf')
     guard(pdf.is_file(),'兼容渲染器未生成 PDF。')
+    proof=None
     if shutil.which('pdftoppm'):
         subprocess.run([shutil.which('pdftoppm'),'-scale-to','1440','-png',str(pdf),str(dest/'slide')],check=True,timeout=300)
         guard(len(list(dest.glob('slide-*.png')))==rep['count'],'PDF 转出的画面数和 PPTX 不符')
@@ -437,8 +455,8 @@ def render(a):
             n=int(file.stem.split('-')[-1])
             target=dest/f'slide-{n}.png'
             if file!=target:file.rename(target)
-        cut_review.bind(dest,payload,rep['count'])
-    return dict(renderer='LibreOffice',pdf=str(pdf),images=len(list(dest.glob('slide-*.png'))),reminder='这是兼容渲染结果。检查替代字体、公式、箭头与换行。')
+        proof=cut_review.bind(dest,payload,rep['count'],pdf)
+    return dict(renderer='LibreOffice',pdf=str(pdf),pdf_proof=proof,images=len(list(dest.glob('slide-*.png'))),reminder='这是兼容渲染结果。检查替代字体、公式、箭头与换行。')
 
 def main():
     cli=argparse.ArgumentParser(description='Codex PPT 工作室迁移工具，仅作本地文件处理，不代替模型或科学审核。')
@@ -449,6 +467,12 @@ def main():
         return p
     sub('check',selfcheck)
     sub('doctor',doctor)
+    q=sub('preflight',preflight)
+    q.add_argument('plan',type=Path)
+    q=sub('delivery',lambda a:delivery.run(a,save))
+    q.add_argument('deck',type=Path)
+    q.add_argument('--renders',type=Path,required=True)
+    delivery.options(q,edit=True)
     case_library.commands(sub)
     q=sub('brief',brief)
     q.add_argument('mode',choices=['academic','teaching','defense','group','business','interview'])
@@ -478,6 +502,7 @@ def main():
         q.add_argument('--previous',type=Path,help='跨目录复核时提供上一轮完整评审单或复核结果')
         q.add_argument('--brief',required=True,type=Path)
         q.add_argument('--renders',required=True,type=Path)
+        delivery.options(q)
         if cmd=='goal':
             q.add_argument('--target',type=float,help='用户指定的百分制目标，复评时必填')
         action=q.add_mutually_exclusive_group(required=True)
@@ -517,6 +542,7 @@ def main():
         result=a.action(a)
         print(text(result))
         if isinstance(result,dict) and result.get('issues'):return 1
+        if a.cmd=='delivery' and result['status']!='pass':return 1
         if a.cmd in ('finish','goal') and a.review and result.get('review')!='pass':return 1
         return 0
     except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,csv.Error,OSError,subprocess.SubprocessError,audit.ET.ParseError,audit.zipfile.BadZipFile) as e:

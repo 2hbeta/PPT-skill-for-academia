@@ -94,6 +94,9 @@ def pack(parts):
             z.writestr(info,parts[k],compress_type=zipfile.ZIP_DEFLATED,compresslevel=7)
     return buf.getvalue()
 
+def navigation(spec):
+    return spec.get('navigation','separate' if len(spec['sections'])>1 else 'combined')
+
 def expand(spec):
     """Make the TOC and section boundary explicit, never enforcing an approximate count."""
     title=need(spec['title'],'题名')
@@ -107,7 +110,7 @@ def expand(spec):
     sections=spec['sections']
     guard(isinstance(sections,list) and sections,'需要至少一章正文')
     topics=[need(c['title'],'章名') for c in sections]
-    nav=spec.get('navigation','combined')
+    nav=navigation(spec)
     guard(nav in ('combined','separate','none'),'navigation 取 combined/separate/none')
     if nav=='none' and len(sections)>1:guard(spec.get('navigation_reason'),'多章默认保留目录。省略时记录明确要求。')
     pages=[dict(title=title,**{k:v for k,v in spec.get('cover',{}).items() if k in ('notes','seconds','source')},kind='cover')]

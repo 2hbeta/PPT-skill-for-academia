@@ -121,6 +121,7 @@ def inspect(content,strict=False,expected=None):
                 if strict:check(sp.find('p:spPr/a:solidFill/a:srgbClr',ns).get('val')=='FFFFFF' and sp.find('p:spPr/a:ln/a:noFill',ns) is not None,prefix+'编号遮罩不是无边框纯白形状')
             info=reader.role_info(sp,name,ph,styles,colors,frame)
             if info:
+                if strict and name.startswith('chapter-'):preferences.chapter_style(sp,info,colors)
                 frames.append(info)
                 if all(row['native_arrow'] for row in info['rows']):arrows.append(name)
                 if all(not reader.flaws(row) for row in info['rows']):styled.append(name)
@@ -151,7 +152,7 @@ def inspect(content,strict=False,expected=None):
                             objects=labels,paragraphs={it['name']:it['rows'] for it in frames},
                             candidates=reader.candidates(frames,heading,title),size=[W,H],
                             underlined=underline,notes=note,note_lines=note_lines,arrows=arrows,styled_claims=styled,masks=masks,pictures=pictures,
-                            hidden=page.get('show','1') in ('false','0'),tables=len(page.findall('.//a:tbl',ns)),charts=len(refs(f,'chart')),timing=page.find('p:timing',ns) is not None))
+                            hidden=page.get('show','1').lower() in ('false','0','off'),tables=len(page.findall('.//a:tbl',ns)),charts=len(refs(f,'chart')),timing=page.find('p:timing',ns) is not None))
         warns.extend(prefix+t for t in preferences.exported(results[-1],strict=strict))
     return dict(count=len(results),size=[W,H],distinct_pictures=len(all_pics),notes=sum(bool(t['notes']) for t in results),issues=problems,warnings=warns,
                 visual_review='需查看真实渲染',scientific_review='需核对原始证据',pages=results)
