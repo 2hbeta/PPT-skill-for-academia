@@ -58,6 +58,10 @@ def units(book):
     for n,p in enumerate(book.pages,1):
         if p['kind']!='body':
             continue
+        if getattr(book,'external',False):
+            result.append(dict(pages=[n],strategy=None,goal=book.s['talk_goal'],
+                               author_reason='',alternative=''))
+            continue
         m=p.get('sequence',{})
         if m.get('step',1)>1:
             result[-1]['pages'].append(n)
@@ -90,10 +94,10 @@ def packet(book, actual, plan_data, deck_data, folder):
                           seconds=book.pages[i-1]['seconds'],observation='') for i in ids],
             recommended='',counterfactual='',readable=None,order_ok=None,science_ok=None,
             verdict='',reason='',repair=''))
-    guard(prompts,'无可评的证据组。纯文本稿请另行审读，不能报告切页通过。')
+    guard(prompts or getattr(book,'external',False),'无可评的证据组。纯文本稿请另行审读，不能报告切页通过。')
     context=[dict(page=i,kind=p['kind'],image='slide-'+str(i)+'.png')
              for i,p in enumerate(book.pages,1) if p['kind'] in ('cover','agenda')]
-    return dict(bundle=bundle,topic=book.s['title'],audience=book.s.get('audience',''),
+    return dict(bundle=bundle,render_sha256=receipt['images'],topic=book.s['title'],audience=book.s.get('audience',''),
         context=context,context_observation='',
         brief=book.s.get('talk_goal',''),strategies=STRATEGIES,
         instruction='先看封面、目录及前置页，在 context_observation 说明是否提前揭示需要学生预测的结论。'
@@ -108,10 +112,11 @@ def assess(book, expected, submitted):
     guard(isinstance(submitted,dict) and submitted.get('bundle')==expected['bundle'],
           '评审与当前计划、成稿或渲染版本不符，重新生成评审单')
     guard(submitted.get('context')==expected['context'],'封面或章节入口记录已变化')
+    guard(submitted.get('render_sha256')==expected['render_sha256'],'逐屏渲染记录已变化')
     context_note=need(submitted.get('context_observation',''),'说明前置页面是否抢先透露后面的答案，未核时注明原因')
     rows=submitted.get('groups')
     guard(isinstance(rows,list) and len(rows)==len(expected['groups']), '评审没有覆盖全部证据组')
-    outcome='pass'
+    outcome='pass' if rows else 'not_applicable'
     reviews=[]
     for group,prompt,answer in zip(units(book),expected['groups'],rows):
         ids=group['pages']

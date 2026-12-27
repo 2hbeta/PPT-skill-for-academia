@@ -28,6 +28,9 @@ import catalog
 import reveals
 import cut_review
 import target_review
+import review_evidence
+import slide_reader
+from types import SimpleNamespace
 import preferences
 import cases as case_library
 import wording
@@ -147,13 +150,34 @@ def policy(book):
 def repair(a):
     guard(a.output.parent.resolve()==a.plan.parent.resolve() and a.output.suffix.lower()=='.json',
           '在计划原目录另取新的 JSON 文件名，保留相对图源')
-    candidate,actions=preferences.repair(load(a.plan))
+    raw=a.plan.read_bytes()
+    candidate,actions=preferences.repair(json.loads(raw))
     b=native.Book(candidate,a.plan.resolve().parent)
     report=audit.verify(b,b.generate())
-    path=save(a.output,(text(candidate)+'\n').encode('utf8'))
-    return dict(file=str(path),changes=actions,remaining=report['defects'],
-                review='revise' if report['defects'] else 'pending',
-                next_action='改正 remaining 中的语义和选图问题，再 build、render、finish 或 goal。')
+    data=(text(candidate)+'\n').encode('utf8')
+    return log_repair(a.plan,a.output,raw,data,actions,report['defects'])
+
+def fix_claims(a):
+    import repair_claims
+    guard(a.deck.suffix.lower()==a.output.suffix.lower()=='.pptx','需提供 PPTX 原稿和新的 PPTX 文件名')
+    raw=a.deck.read_bytes()
+    data,actions=repair_claims.revise(raw,load(a.review))
+    return log_repair(a.deck,a.output,raw,data,actions,None)
+
+def log_repair(source,output,raw,data,actions,remaining):
+    log=outpath(output.with_suffix(output.suffix+'.repair.json' if remaining is None else '.repair.json'))
+    detail=dict(source=source.name,output=output.name,input_sha256=digest(raw),
+                output_sha256=digest(data),count=len(actions),changes=actions,remaining=remaining)
+    path=save(output,data)
+    try:
+        save(log,(text(detail)+'\n').encode('utf8'))
+    except Exception:
+        if path.is_file() and path.read_bytes()==data:path.unlink()
+        raise
+    return dict(file=str(path),log=str(log),changes=actions,remaining=remaining,
+                review='revise' if remaining else 'pending',
+                next_action='外部稿只修订已标注结论的段落，重新渲染核对折行与新证据。' if remaining is None
+                else '改正 remaining 中的语义和选图问题，再 build、render、finish 或 goal。')
 
 def short(b,payload,report):
     return dict(pages=report['count'],agenda=[s['page'] for s in b.rows if s['kind']=='agenda'],seconds=b.rows[-1]['time_end'],
@@ -181,31 +205,73 @@ def template(a):
     a.plan=plan
     return build(a)
 
+def external(report):
+    """Unknown decks are reviewed as displayed, never claimed to match a native plan."""
+    guard(not report['issues'],'文件结构异常 '+str(report['issues'][:3]))
+    pages=[]
+    defects=[]
+    for page in report['pages']:
+        i=page['page']
+        title=page['title']
+        kind='body'
+        if report['count']>1 and i==1:kind='cover'
+        elif re.fullmatch(r'报告提纲|提纲|目录|agenda|outline',title.strip(),re.I):kind='agenda'
+        elif i==report['count'] and any(re.fullmatch(r'谢谢.*|致谢|thank(s| you).*',v.strip(),re.I)
+                                        for v in page['text'].values()):kind='closing'
+        elif re.search('总结|结论|summary|conclusions?',title,re.I):kind='summary'
+        pages.append(dict(kind=kind,seconds=None))
+        if title and preferences.title_issue(title):
+            defects.append(dict(code='title',pages=[i],action=preferences.title_issue(title)+' · '+title))
+        if kind in ('cover','closing'):
+            w,h=page['size']
+            if not any(pic['box'] and pic['box'][0]>=w*.5 and pic['box'][1]>=h*.5
+                       for pic in page['pictures'].values()):
+                report['warnings'].append(f'第{i}页未定位独立的右下代表图，请检查组合图、矢量图或母版背景')
+        if page['hidden']:
+            defects.append(dict(code='hidden',pages=[i],action='核对是否有意隐藏页面与出场顺序'))
+    report.update(external=True,defects=defects)
+    return SimpleNamespace(external=True,pages=pages,s=dict(title=report['pages'][0]['title'],
+               purpose='academic',talk_goal='对照本次任务，复核本屏与前后一屏的科学关系'))
+
 def cuts(a):
-    book,_,expected=make(a.plan)
     data=a.deck.read_bytes()
-    result=audit.verify(book,data)
-    for wanted,seen in zip(expected['pages'],result['pages']):
-        guard(wanted['text']==seen['text'],f"第{seen['page']}页文字与计划不符")
-        guard(wanted['pictures']==seen['pictures'],f"第{seen['page']}页图源、裁区或位置与计划不符")
-        guard(wanted['note_lines']==seen['note_lines'],f"第{seen['page']}页讲稿或图源记录与计划不符")
+    if a.plan is None:
+        result=audit.inspect(data)
+        book=external(result)
+        plan_data=b'external-academic-v1'
+    else:
+        plan_data=a.plan.read_bytes()
+        book,_,expected=make(a.plan)
+        result=audit.verify(book,data,expected['pages'])
+        for wanted,seen in zip(expected['pages'],result['pages']):
+            guard(wanted['text']==seen['text'],f"第{seen['page']}页文字与计划不符")
+            guard(wanted['pictures']==seen['pictures'],f"第{seen['page']}页图源、裁区或位置与计划不符")
+            guard(wanted['note_lines']==seen['note_lines'],f"第{seen['page']}页讲稿或图源记录与计划不符")
     if a.prepare or a.review:
         guard(a.renders is not None,'需要 --renders 实际渲染目录')
-        packet=cut_review.packet(book,result,a.plan.read_bytes(),data,a.renders)
+        packet=cut_review.packet(book,result,plan_data,data,a.renders)
         if a.cmd in ('goal','finish'):
             packet=target_review.form(packet,result,a.brief.read_text(encoding='utf-8-sig'))
             packet['policy']=policy(book)
+            history=review_evidence.History(a.brief,packet,getattr(a,'previous',None))
+            packet['source']='external' if a.plan is None else 'plan'
+            packet['deck_sha256']=digest(data)
+            packet['warnings']=result['warnings']
             if a.prepare:
                 guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
                 out=save(a.prepare,text(packet).encode('utf8'))
                 return dict(review='revise' if result['defects'] else 'pending',defects=result['defects'],
-                            pages=result['count'],file=str(out),
+                            pages=result['count'],file=str(out),source=packet['source'],
+                            changed_pages=[r['page'] for r in packet['pages'] if r['revision'] in ('added','changed')],
                             next_action='先看本版实际画面、备注及原始证据，填写整稿和切页评审，最后才核对目标分。')
             submitted=load(a.review)
+            guard(all(submitted.get(k)==packet[k] for k in ('source','deck_sha256')),'稿件或来源改变，重新准备评审')
             guard(submitted.get('policy')==packet['policy'],'生效偏好已改变，重新核对当前版本')
             if a.cmd=='goal':
                 guard(a.target is not None,'目标评分复核需要 --target 分数')
-            return target_review.decide(book,packet,submitted,getattr(a,'target',None),profile('academic')['rubric'],weighted)
+            verdict=target_review.decide(book,packet,submitted,getattr(a,'target',None),profile('academic')['rubric'],weighted,history.old)
+            history.record(verdict['receipt'])
+            return dict(verdict,source=packet['source'],history=str(history.path),warnings=result['warnings'])
         if a.prepare:
             guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
             out=save(a.prepare,text(packet).encode('utf8'))
@@ -241,10 +307,11 @@ def compare(a):
     def summary(d):return dict(pages=d['count'],notes=d['notes'],tables=sum(p['tables']for p in d['pages']),charts=sum(p['charts']for p in d['pages']))
     diff=[]
     for i,(p,q)in enumerate(zip(before['pages'],after['pages']),1):
-        fields=[k for k in ['text','pictures','positions','notes','tables','charts','timing'] if p[k]!=q[k]]
+        old,new=slide_reader.comparison(p),slide_reader.comparison(q)
+        fields=[k for k in old if old[k]!=new[k]]
         if fields:diff.append(dict(page=i,changed=fields))
     return dict(before=summary(before),after=summary(after),graphics_to_verify=dict(values(before)-values(after)),position_based_diff=diff,
-                caution='按文件顺序和嵌入图片摘要排查，重编码、拆并页会改变结果。另查组合对象、公式、动画和实际投影。')
+                caution='按实页顺序、段落和图像摘要核对，忽略对象命名。重编码、拆并页会改变结果。另查公式、动画和实际投影。')
 
 def content_fingerprint(payload):
     return digest(canonical({name:digest(blob) for name,blob in audit.files(payload).items()}))
@@ -327,7 +394,16 @@ def render(a):
     src=a.deck.resolve()
     guard(src.is_file() and src.suffix.lower()=='.pptx','请提供本次可编辑的 PPTX')
     payload=src.read_bytes()
-    rep=audit.inspect(payload,strict=True)
+    other=getattr(a,'external',False)
+    rep=audit.inspect(payload,strict=not other)
+    if other:
+        parts=audit.files(payload)
+        guard(not any(name.lower().endswith(('.bin','.exe','.ps1','.vba','.dll','.com','.js'))
+                      or name.lower().startswith(('ppt/activex/','ppt/embeddings/')) for name in parts
+                      if not re.fullmatch(r'ppt/printerSettings/printerSettings[0-9]+\.bin',name)),
+              '含活动或嵌入对象，请用受信的阅读器核实，当前只做静态检查')
+        guard(not any('外部引用' in msg for msg in rep['warnings']),'含外部引用，先确认链接并提供自包含副本。')
+        guard(b'macroenabled' not in parts['[Content_Types].xml'].lower(),'不自动渲染带宏文件')
     guard(not rep['issues'],'仅自动渲染可信的新生成文件。其他文件请用已授权的阅读器检查。'+' / '.join(rep['issues'][:3]))
     dest=outpath(a.directory)
     native.guard(dest.suffix.lower()!='.pptx','目标应为新的预览目录')
@@ -341,7 +417,8 @@ def render(a):
         guard(all((dest/f'slide-{i}.png').is_file()for i in range(1,rep['count']+1)),'PowerPoint 未导出全部页面')
         rows=load(dest/'text-bounds.json')
         if isinstance(rows,dict):rows=[rows]
-        check=[{'page':r['page'],'shape':r['id']}for r in rows if r['x']<-.5 or r['y']<-.5 or r['x']+r['w']>961 or r['y']+r['h']>min(540,r['end'])+1]
+        width,height=[value/12700 for value in rep['size']]
+        check=[{'page':r['page'],'shape':r['id']}for r in rows if r['x']<-.5 or r['y']<-.5 or r['x']+r['w']>width+1 or r['y']+r['h']>min(height,r['end'])+1]
         guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
         cut_review.bind(dest,payload,rep['count'])
         return dict(renderer='PowerPoint',pages=rep['count'],text_to_verify=check,preview=str(dest),reminder='逐页看图并连续核对相邻画面。')
@@ -396,8 +473,9 @@ def main():
     action.add_argument('--review',type=Path)
     for cmd in ('finish','goal'):
         q=sub(cmd,cuts)
-        q.add_argument('plan',type=Path)
+        q.add_argument('plan',type=Path,nargs='?',help='本包生成的稿件提供原计划，第三方 PPTX 可省略')
         q.add_argument('deck',type=Path)
+        q.add_argument('--previous',type=Path,help='跨目录复核时提供上一轮完整评审单或复核结果')
         q.add_argument('--brief',required=True,type=Path)
         q.add_argument('--renders',required=True,type=Path)
         if cmd=='goal':
@@ -408,6 +486,10 @@ def main():
     q=sub('repair',repair)
     q.add_argument('plan',type=Path)
     q.add_argument('output',type=Path)
+    q=sub('repair-claims',fix_claims)
+    q.add_argument('deck',type=Path)
+    q.add_argument('output',type=Path)
+    q.add_argument('--review',type=Path,required=True)
     q=sub('build',build)
     q.add_argument('plan',type=Path)
     q.add_argument('output',type=Path)
@@ -423,6 +505,7 @@ def main():
     q=sub('render',render)
     q.add_argument('deck',type=Path)
     q.add_argument('directory',type=Path)
+    q.add_argument('--external',action='store_true',help='已核实来源的第三方、自包含 PPTX')
     q.add_argument('--backend',default='auto',choices=['auto','powerpoint','libreoffice'])
     q=sub('rank',lambda a:rank_rows(load(a.candidates)))
     q.add_argument('candidates',type=Path)

@@ -3,6 +3,7 @@ import hashlib
 from native import guard, need
 import cut_review
 import preferences
+import review_evidence as evidence
 
 CRITERIA = {
     **preferences.REVIEW,
@@ -16,19 +17,23 @@ CRITERIA = {
 DIM = ('style', 'relevance', 'layout', 'charts')
 
 
-def form(cuts, actual, brief):
+def form(cuts, actual, brief, previous=None):
     need(brief, '提供本次需求和先于排版形成的科学计划')
     digest = hashlib.sha256(brief.encode('utf8')).hexdigest()
-    return dict(format='ppt-review/2', brief=brief, brief_sha256=digest, cuts=cuts,
+    packet=dict(format='ppt-review/3', brief=brief, brief_sha256=digest, cuts=cuts,
                 defects=actual['defects'],
                 checks={key:dict(question=question, verdict='', pages=[], finding='', repair='')
                         for key,question in CRITERIA.items()},
                 pages=[dict(page=p['page'], title=p['title'], image='slide-%s.png'%p['page'],
-                            observation='', scores=dict.fromkeys(DIM), repair='')
+                            observation='', scores=dict.fromkeys(DIM), repair='',change_evidence='',
+                            fingerprint=evidence.fingerprint(p,cuts['render_sha256']['slide-%s.png'%p['page']]),
+                            conclusions=[dict(x,role='',reason='') for x in p['candidates']]
+                                        if actual.get('external') else [])
                        for p in actual['pages']])
+    return evidence.mark(packet,previous)
 
 
-def decide(book, expected, result, target, weights, weighted):
+def decide(book, expected, result, target, weights, weighted, previous=None):
     guard(target is None or (type(target) in (float,int) and 0 < target <= 100), '目标分按百分制填写，须在 0 至 100 之间且大于零')
     guard(isinstance(result,dict) and all(result.get(k)==expected[k] for k in
           ('format','brief','brief_sha256')), '本次任务或讲述计划已变，请重新生成评审单')
@@ -42,6 +47,7 @@ def decide(book, expected, result, target, weights, weighted):
     rows = result.get('pages')
     n = len(expected['pages'])
     guard(isinstance(rows,list) and len(rows)==n and n>0, '须逐页给出四维评价，包含封面、导航及尾页')
+    evidence.validate(expected,result,previous)
     guard(isinstance(checks,dict) and set(checks)==set(CRITERIA), '整稿检查项目缺失或改变')
     for name, question in CRITERIA.items():
         item = checks[name]
@@ -69,6 +75,20 @@ def decide(book, expected, result, target, weights, weighted):
         guard(isinstance(row,dict) and type(row.get('page')) is int and
               all(row.get(k)==ref[k] for k in ('page','title','image')), '页码、标题或实页引用有缺失或错位')
         label='第 %d 页'%row['page']
+        items=row.get('conclusions')
+        guard(isinstance(items,list) and len(items)==len(ref['conclusions']),label+' 未逐条核对候选结论')
+        for item,source in zip(items,ref['conclusions']):
+            guard(isinstance(item,dict) and all(item.get(k)==v for k,v in source.items()
+                  if k not in ('role','reason')),label+' 结论位置、内容或样式被改写')
+            role=item.get('role')
+            at=label+' '+source['shape']+' 第%d段'%source['paragraph']
+            guard(role in ('claim','detail','pending'),at+' 需标为结论、说明或待核')
+            if role!='claim':need(item.get('reason',''),at+' 请说明依据')
+            if role=='pending' or (role=='claim' and source['problems']):
+                blocks.append(dict(item='arrow',pages=[row['page']],
+                    verdict='pending' if role=='pending' else 'revise',
+                    finding=at+' · '+('、'.join(source['problems']) if role=='claim' else item['reason']),
+                    repair='核对该段，主要结论使用黑色粗体和原生箭头'))
         need(row.get('observation',''),label+' 需要画面依据和失分影响')
         scores = row.get('scores')
         guard(isinstance(scores,dict) and set(scores)==set(DIM),label+' 缺少四维分')
@@ -90,6 +110,8 @@ def decide(book, expected, result, target, weights, weighted):
     verdict = 'pending' if pending else 'revise' if blocks or not hit else 'pass'
     return dict(review=verdict, target=target, score_met=hit if target is not None else None, rubric=report,
                 bundle=cuts['bundle'], brief_sha256=expected['brief_sha256'], checked_pages=n,
+                receipt=evidence.receipt(result),
+                changed_pages=[r['page'] for r in expected['pages'] if r['revision'] in ('added','changed')],
                 checks=checks, cut_review=cuts['review'], blockers=blocks,
                 improvements=sorted(actions,key=lambda x:-x['loss']),
                 next_action={'pending':'先补缺失资料或实际检查。未核完不得宣称达标。',

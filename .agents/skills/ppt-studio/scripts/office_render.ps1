@@ -44,7 +44,7 @@ try {
         }
     }
     if ($Lecture) {
-        $checks | ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $Destination 'text-bounds.json')
+        ConvertTo-Json -InputObject @($checks) -Depth 3 | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $Destination 'text-bounds.json')
         try { $deck.SaveCopyAs((Join-Path $Destination 'presentation.pdf'),32) }
         catch { Write-Warning "Could not export the optional PDF." }
     }

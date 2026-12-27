@@ -10,6 +10,7 @@ from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 import native
 import preferences
+import slide_reader as reader
 from ooxml import P,A,R
 ns={'p':P,'a':A,'r':R}
 def relfile(part):
@@ -25,7 +26,7 @@ def files(content):
         parts={f:z.read(f)for f in names}
     return parts
 
-def inspect(content,strict=False):
+def inspect(content,strict=False,expected=None):
     parts=files(content)
     problems=[]
     warns=[]
@@ -53,6 +54,7 @@ def inspect(content,strict=False):
             references[f]=rels
     def rels(part):return references.get(relfile(part),{})
     def refs(part,kind):return [v[1] for v in rels(part).values()if v[0]==kind]
+    def link(part,kind):return next(iter(refs(part,kind)),None) if part else None
     pr='ppt/presentation.xml'
     sw=xml[pr].find('p:sldSz',ns)
     W,H=int(sw.get('cx')),int(sw.get('cy'))
@@ -85,17 +87,26 @@ def inspect(content,strict=False):
             note_lines='\n'.join(extract_text(t)for t in xml[notes_files[0]].findall('.//a:p',ns))
             if strict:check(refs(notes_files[0],'slide')==[f],prefix+'备注关联到错误页面')
         if strict:check(note.strip(),prefix+'缺备注')
-        text={};positions={};pictures={};underline=[];today=[]
-        arrows=[];masks=[]
-        for sp in shapes:
-            if sp.tag not in ('{'+P+'}sp','{'+P+'}pic','{'+P+'}graphicFrame','{'+P+'}cxnSp'):continue
+        layout=link(f,'slideLayout')
+        master=link(layout,'slideMaster')
+        colors=reader.palette(xml.get(link(master,'theme')),xml.get(master),xml.get(layout),page)
+        text={};positions={};pictures={};underline=[];frames=[]
+        arrows=[];masks=[];names=set();labels={}
+        original=expected[idx-1]['objects'] if expected and idx<=len(expected) else {}
+        for sp,frame,ph,styles in reader.objects(shapes,xml.get(layout),xml.get(master)):
             iv=sp.find('.//p:cNvPr',ns)
             name=iv.get('name','') or iv.get('id','')
-            if name in positions:name+=' #'+iv.get('id','')
-            tr=sp.find('p:spPr/a:xfrm',ns)
-            if tr is not None:
-                v=tr.find('a:off',ns);e=tr.find('a:ext',ns)
-                x,y,w,h=int(v.get('x')),int(v.get('y')),int(e.get('cx')),int(e.get('cy'))
+            # A renamed shape is still the same object if its id, type and content match.
+            obj=dict(name=name,kind=reader.tag(sp),text=extract_text(sp))
+            prior=original.get(iv.get('id'))
+            if prior and all(prior[k]==obj[k] for k in ('kind','text')):
+                name=prior['name']
+            if name in names:name+=' #'+iv.get('id','')
+            while name in names:name+='#'
+            names.add(name)
+            labels[iv.get('id')]=dict(obj,name=name)
+            if frame is not None:
+                x,y,w,h=frame
                 positions[name]=[x,y,w,h]
                 ok=x>=-1 and y>=-1 and x+w<=W+1 and y+h<=H+1 and w>=0 and h>=0
                 if not ok:(problems if strict else warns).append(prefix+name+' 图形越界')
@@ -108,16 +119,13 @@ def inspect(content,strict=False):
             if name.startswith('mask:'):
                 masks.append(name)
                 if strict:check(sp.find('p:spPr/a:solidFill/a:srgbClr',ns).get('val')=='FFFFFF' and sp.find('p:spPr/a:ln/a:noFill',ns) is not None,prefix+'编号遮罩不是无边框纯白形状')
-            paras=[el for el in sp.findall('p:txBody/a:p',ns) if extract_text(el)]
-            if paras and all(el.find("a:pPr/a:buChar[@char='Ø']",ns) is not None
-                             and el.find("a:pPr/a:buFont[@typeface='Wingdings']",ns) is not None
-                             and el.find('a:pPr/a:buNone',ns) is None for el in paras):
-                arrows.append(name)
-                runs=[r for el in paras for r in el.findall('a:r',ns) if extract_text(r)]
-                if runs and all(r.find("a:rPr[@b='1']/a:solidFill/a:srgbClr[@val='000000']",ns)
-                                is not None for r in runs):
-                    styled.append(name)
+            info=reader.role_info(sp,name,ph,styles,colors,frame)
+            if info:
+                frames.append(info)
+                if all(row['native_arrow'] for row in info['rows']):arrows.append(name)
+                if all(not reader.flaws(row) for row in info['rows']):styled.append(name)
             blip=sp.find('p:blipFill/a:blip',ns)
+            if blip is None and not strict:blip=sp.find('p:spPr/a:blipFill/a:blip',ns)
             if blip is not None:
                 item=rels(f).get(blip.get('{'+R+'}embed'))
                 if not item or item[0]!='image':
@@ -126,8 +134,10 @@ def inspect(content,strict=False):
                 img=parts[item[1]]
                 sha=hashlib.sha256(img).hexdigest()
                 all_pics.add(sha)
-                crop=sp.find('p:blipFill/a:srcRect',ns)
-                region={d:int(crop.get(d,'0')) if crop is not None else 0 for d in 'ltrb'}
+                crop=sp.find('.//a:srcRect',ns)
+                def percent(v):
+                    return round(float(v[:-1])*1000) if v.endswith('%') else int(v)
+                region={d:percent(crop.get(d,'0')) if crop is not None else 0 for d in 'ltrb'}
                 if strict:
                     check(0<=min(region.values()) and region['l']+region['r']<100000 and region['t']+region['b']<100000,prefix+'错误裁区 '+name)
                     _,w,h=native.dims(img)
@@ -135,15 +145,19 @@ def inspect(content,strict=False):
                     box=positions[name]
                     check(abs(box[2]/box[3]/aspect-1)<.003,prefix+'图片变形 '+name)
                 pictures[name]={'sha256':sha,'crop':region,'box':positions.get(name),'alt':iv.get('descr','')}
-        results.append(dict(page=idx,title=text.get('title',text.get('agenda-title',next(iter(text.values()),''))),text=text,positions=positions,
+        heading=reader.title_key(frames,W,H)
+        title=text.get(heading,'')
+        results.append(dict(page=idx,part=f,title=title,title_shape=heading,text=text,positions=positions,
+                            objects=labels,paragraphs={it['name']:it['rows'] for it in frames},
+                            candidates=reader.candidates(frames,heading,title),size=[W,H],
                             underlined=underline,notes=note,note_lines=note_lines,arrows=arrows,styled_claims=styled,masks=masks,pictures=pictures,
                             hidden=page.get('show','1') in ('false','0'),tables=len(page.findall('.//a:tbl',ns)),charts=len(refs(f,'chart')),timing=page.find('p:timing',ns) is not None))
-        warns.extend(prefix+t for t in preferences.exported(results[-1]))
-    return dict(count=len(results),distinct_pictures=len(all_pics),notes=sum(bool(t['notes']) for t in results),issues=problems,warnings=warns,
+        warns.extend(prefix+t for t in preferences.exported(results[-1],strict=strict))
+    return dict(count=len(results),size=[W,H],distinct_pictures=len(all_pics),notes=sum(bool(t['notes']) for t in results),issues=problems,warnings=warns,
                 visual_review='需查看真实渲染',scientific_review='需核对原始证据',pages=results)
 
-def verify(book,payload):
-    report=inspect(payload,strict=True)
+def verify(book,payload,expected=None):
+    report=inspect(payload,strict=True,expected=expected)
     issues=report['issues']
     p=report['pages']
     def check(ok,msg):

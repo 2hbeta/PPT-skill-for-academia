@@ -6,6 +6,7 @@ editorial choice, but cannot invent a conclusion, new slide or source.
 import copy
 import re
 import native
+import slide_reader as reader
 
 QUESTION = re.compile(
     r'[?？]|如何|为何|为什么|有何|何以|怎样|是否|能否|可否|怎么|哪[些个种一]|'
@@ -35,19 +36,23 @@ def claim(row, index, summary=False):
     native.guard(role in (None,'claim','detail'), '要点 role 应为 claim 或 detail')
     return summary or role == 'claim' or (role is None and (index == 0 or row.get('bold') is True))
 
-def exported(slide):
+def exported(slide, strict=False):
     """Advisory checks for inspect, including native decks without a plan."""
     text = slide['text']
     warnings = []
     for name, value in text.items():
-        if name in ('title','agenda-title') or name.startswith('chapter-'):
+        if name==slide.get('title_shape') or name.startswith('chapter-'):
             problem = title_issue(value)
             if problem:
                 warnings.append(problem + ' · ' + value)
-        if name.startswith(('caption:', 'title', 'agenda-title')) and name in slide['arrows']:
+        if (name==slide.get('title_shape') or name.startswith('caption:')) and any(
+                row['native_arrow'] or row['typed'] for row in slide['paragraphs'].get(name,[])):
             warnings.append('标题或图题不应使用结论箭头 · ' + name)
-    if 'claim-1' in text and not slide['styled_claims']:
-        warnings.append('未发现黑色加粗的原生箭头结论')
+    if not strict:
+        for row in slide['candidates']:
+            if row['basis']!='未分类文字' and row['problems']:
+                warnings.append('待核结论 %s 第%d段 · %s · %s' % (row['shape'],row['paragraph'],
+                                '、'.join(row['problems']),row['text'][:45]))
     if 'title' in text and ('panorama-solid' in slide['positions']
             or any(k.startswith('panorama:') for k in slide['pictures']) or 'series-caption' in text):
         if not any(k.startswith('figure:') for k in slide['pictures']):
@@ -82,7 +87,8 @@ def problems(book, report):
                 if message and not (not QUESTION.search(value) and
                         str(plan.get('title_reason') or '').strip() and name=='title'):
                     add('title',[i],message+' · '+value)
-            if name.startswith(('caption:', 'title','agenda-title','chapter-')) and name in slide['arrows']:
+            if name.startswith(('caption:', 'title','agenda-title','chapter-')) and any(
+                    row['native_arrow'] or row['typed'] for row in slide['paragraphs'].get(name,[])):
                 add('arrow',[i],'标题、图题和章节名不用箭头')
         if plan['kind'] not in ('body','summary'):
             continue
@@ -95,8 +101,12 @@ def problems(book, report):
         if not required and not str(plan.get('no_claim_reason') or '').strip():
             add('claim',[i],'标记主要结论 role=claim。纯说明页用 no_claim_reason 交代用途')
         for name in required:
-            if name not in slide['styled_claims']:
-                add('arrow',[i],name+' 应用黑色加粗与原生箭头项目符号，另存修订计划后重建')
+            rows=slide['paragraphs'].get(name,[])
+            if not rows:add('arrow',[i],name+' 未发现对应的结论文字')
+            for row in rows:
+                faults=reader.flaws(row)
+                if faults:
+                    add('arrow',[i],'%s 第%d段 · %s · %s' % (name,row['index'],'、'.join(faults),row['text'][:45]))
         ids=plan.get('figures',[])
         seq=plan.get('sequence',{})
         if len(ids)>1 or seq or plan.get('layout')=='stage':
@@ -106,38 +116,48 @@ def problems(book, report):
             add('order',[i],'讲稿要求下一屏揭晓，但本屏同时出图。检查是否应先保留 A，再加入 B')
     return issues
 
+def change_log(old,new,path=''):
+    """One reversible record per changed JSON field. New fields have no old value."""
+    if isinstance(old,dict) and isinstance(new,dict):
+        for key in sorted(old.keys()|new.keys()):
+            ptr=path+'/'+key.replace('~','~0').replace('/','~1')
+            if key not in old:yield dict(op='add',path=ptr,value=new[key])
+            elif key not in new:yield dict(op='remove',path=ptr,before=old[key])
+            else:yield from change_log(old[key],new[key],ptr)
+    elif isinstance(old,list) and isinstance(new,list) and len(old)==len(new):
+        for i,(x,y) in enumerate(zip(old,new)):yield from change_log(x,y,path+'/'+str(i))
+    elif old!=new or type(old)!=type(new):
+        yield dict(op='replace',path=path,before=old,value=new)
+
 def repair(raw):
     """Return a new spec only. Use the writer's grounded alternatives, never truncate."""
     obj=copy.deepcopy(raw)
-    actions=[]
     if not obj.get('hero'):
         candidates=[key for key,fig in obj.get('figures',{}).items()
                     if fig.get('representative') is True and fig.get('source')
                     and key!=obj.get('background') and not fig.get('decorative')]
         if len(candidates)==1:
             obj['hero']=candidates[0]
-            actions.append('恢复已标记的封面及致谢代表图 '+candidates[0])
     def heading(item):
         old=item.get('title','')
         alt=item.get('short_title')
         if alt and title_issue(old) and not title_issue(alt):
             item['title']=alt
-            actions.append('采用已提供的短标题 '+alt)
     def page(item,summary=False):
         heading(item)
         for n,x in enumerate(item.get('points',[])):
             if not claim(x,n,summary):
                 continue
             row={'text':x} if isinstance(x,str) else x
-            if (row.get('bold',True) is not True or
-                    row.get('arrow',obj.get('arrows',True)) is not True or
-                    (n>0 and not summary and not row.get('bold'))):
+            bold=row.get('bold',summary or row.get('role')=='claim' or n==0)
+            if bold is not True or row.get('arrow',bold and obj.get('arrows',True)) is not True:
                 row.update(arrow=True,bold=True)
                 item['points'][n]=row
-                actions.append('恢复结论原生箭头和黑色粗体 · '+row['text'][:22])
         for z in item.get('elements',[]):
             if z.get('kind')=='text' and z.get('role')=='claim':
-                z.update(bold=True,arrow=True,color='000000')
+                if z.get('bold') is not True:z['bold']=True
+                if z.get('arrow') is not True:z['arrow']=True
+                if z.get('color','000000')!='000000':z['color']='000000'
     heading(obj)
     page(obj['summary'],True)
     for sec in obj['sections']:
@@ -149,6 +169,11 @@ def repair(raw):
                     page(step)
             else:
                 page(item)
+    actions=list(change_log(raw,obj))
+    for row in actions:
+        key=row['path'].split('/')[-1]
+        row['reason']={'hero':'采用已确认代表图','title':'采用已提供短标题',
+                       'bold':'恢复加粗','arrow':'恢复原生箭头','color':'恢复纯黑'}.get(key,'恢复结论样式')
     return obj,actions
 
 def regression(folder,audit):
