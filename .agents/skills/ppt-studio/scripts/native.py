@@ -365,7 +365,7 @@ class Page:
         for j,point in enumerate(items):
             row={'text':point} if isinstance(point,str) else point
             text=need(row['text'],'要点')
-            bold=row.get('bold',each or j==0)
+            bold=row.get('bold',each or row.get('role')=='claim' or (j==0 and row.get('role')!='detail'))
             arrow=row.get('arrow',bold and self.s.get('arrows',True))
             sz=row.get('size',pt if bold else pt-1)
             usable=w-(24 if arrow else 0)

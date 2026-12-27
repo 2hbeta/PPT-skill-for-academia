@@ -186,7 +186,8 @@
               "bold": true,
               "color": "000000",
               "align": "left",
-              "arrow": true
+              "arrow": true,
+              "role": "claim"
             },
             {
               "kind": "text",
@@ -361,7 +362,8 @@
               "bold": true,
               "color": "000000",
               "align": "left",
-              "arrow": true
+              "arrow": true,
+              "role": "claim"
             },
             {
               "kind": "text",
@@ -536,7 +538,8 @@
               "bold": true,
               "color": "000000",
               "align": "left",
-              "arrow": true
+              "arrow": true,
+              "role": "claim"
             },
             {
               "kind": "text",
@@ -711,7 +714,8 @@
               "bold": true,
               "color": "000000",
               "align": "left",
-              "arrow": true
+              "arrow": true,
+              "role": "claim"
             },
             {
               "kind": "text",

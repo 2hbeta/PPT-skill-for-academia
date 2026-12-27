@@ -1,4 +1,6 @@
-# PPT 核心包 v53
+# PPT 核心包 v54
+
+**新学术稿的交付条件**　开工先读 [V54 制稿与验收](.agents/skills/ppt-studio/references/delivery.md)，把本次适用的偏好带入计划。用本次实际材料做右下代表图，标题短而客观，主要结论用原生箭头，逐组按科学目的决定出场。初稿能打开只说明文件生成成功。发现遗漏就自行改稿、重渲染和复核，不等用户指出。无目标分也要做 `finish`，指定目标分时改用 `goal`。只评审时保留原件。
 
 在这个项目直接用 [ppt-studio](.agents/skills/ppt-studio/SKILL.md)。本包可独立工作。读完当次要求，按[用途选择实例](.agents/skills/ppt-studio/references/choose.md)，看命中页和相邻画面。默认不启动其他工作台或训练任务。测试回放与人评分开。用户没确认的示例和模型评价不得写为个人偏好。
 

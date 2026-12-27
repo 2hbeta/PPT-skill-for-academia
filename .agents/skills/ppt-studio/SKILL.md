@@ -3,7 +3,9 @@ name: ppt-studio
 description: "用个人 PPT 工作室的风格、证据流程与评分规则制作、改写、续做和评审可编辑的 PowerPoint。适用于论文 PDF、手稿 Word、原始图表、教学专题、学术会议、组会、答辩、面试及企业汇报。Use for evidence-based PPTX talks, slide reviews and revisions with speaker notes."
 ---
 
-# PPT 核心包 v53
+# PPT 核心包 v54
+
+**学术新稿必读 [制稿与验收](references/delivery.md)**。确认 `brief` 的当前规则。封面和致谢要有右下研究对象小图，标题简短客观、不用问句，主要结论为黑色加粗的原生箭头项目符号。正文比较依科学目的分组。交付须对照最新 PPTX 与实页，逐项纠错。使用内置工具时 `build` 输出草稿，读 `defects` 并自行修复。无指定分数用 `finish`，有目标用 `goal`。二者均含切页核对，无须重复填单。`check`、`inspect`、`cuts` 与总分都不能单独验收。
 
 用本包独立完成任务。不启动桌面工作台、训练平台或小模型。直接使用当前大模型与本次可用的工具。用户只需提供自然语言和资料。无需另选模板、评分或手工执行命令。
 

@@ -136,6 +136,7 @@ def main():
               '页，讲稿',result['demo']['seconds'],'秒。')
         print('课堂数据样稿',result['classroom']['pages'],'页，讲稿',result['classroom']['seconds'],'秒。')
         print('连续切页模板',result['sequences'])
+        print('已拦截测试漏项',result['preference_tests'],'· 新稿仍须逐页放映复核')
         if a.user or a.project:
             install(None if a.user else a.project.expanduser(),records)
         elif a.demo:

@@ -9,6 +9,7 @@ from pathlib import Path
 from urllib.parse import unquote
 from xml.etree import ElementTree as ET
 import native
+import preferences
 from ooxml import P,A,R
 ns={'p':P,'a':A,'r':R}
 def relfile(part):
@@ -69,6 +70,7 @@ def inspect(content,strict=False):
     results=[]
     all_pics=set()
     for idx,f in enumerate(page_order,1):
+        styled=[]
         prefix=f'第{idx}页 '
         page=xml[f]
         shapes=page.find('p:cSld/p:spTree',ns)
@@ -106,7 +108,15 @@ def inspect(content,strict=False):
             if name.startswith('mask:'):
                 masks.append(name)
                 if strict:check(sp.find('p:spPr/a:solidFill/a:srgbClr',ns).get('val')=='FFFFFF' and sp.find('p:spPr/a:ln/a:noFill',ns) is not None,prefix+'编号遮罩不是无边框纯白形状')
-            if sp.find('.//a:buChar',ns) is not None:arrows.append(name)
+            paras=[el for el in sp.findall('p:txBody/a:p',ns) if extract_text(el)]
+            if paras and all(el.find("a:pPr/a:buChar[@char='Ø']",ns) is not None
+                             and el.find("a:pPr/a:buFont[@typeface='Wingdings']",ns) is not None
+                             and el.find('a:pPr/a:buNone',ns) is None for el in paras):
+                arrows.append(name)
+                runs=[r for el in paras for r in el.findall('a:r',ns) if extract_text(r)]
+                if runs and all(r.find("a:rPr[@b='1']/a:solidFill/a:srgbClr[@val='000000']",ns)
+                                is not None for r in runs):
+                    styled.append(name)
             blip=sp.find('p:blipFill/a:blip',ns)
             if blip is not None:
                 item=rels(f).get(blip.get('{'+R+'}embed'))
@@ -125,11 +135,10 @@ def inspect(content,strict=False):
                     box=positions[name]
                     check(abs(box[2]/box[3]/aspect-1)<.003,prefix+'图片变形 '+name)
                 pictures[name]={'sha256':sha,'crop':region,'box':positions.get(name),'alt':iv.get('descr','')}
-        if strict and 'title' in text and 'panorama-solid' not in positions and not any(n.startswith('panorama:')for n in pictures):
-            if re.search(r'[?？]|^(如何|为何|为什么|先看|请看|能否)',text['title']):warns.append(prefix+'请核实标题是否要改为短陈述')
         results.append(dict(page=idx,title=text.get('title',text.get('agenda-title',next(iter(text.values()),''))),text=text,positions=positions,
-                            underlined=underline,notes=note,note_lines=note_lines,arrows=arrows,masks=masks,pictures=pictures,
+                            underlined=underline,notes=note,note_lines=note_lines,arrows=arrows,styled_claims=styled,masks=masks,pictures=pictures,
                             hidden=page.get('show','1') in ('false','0'),tables=len(page.findall('.//a:tbl',ns)),charts=len(refs(f,'chart')),timing=page.find('p:timing',ns) is not None))
+        warns.extend(prefix+t for t in preferences.exported(results[-1]))
     return dict(count=len(results),distinct_pictures=len(all_pics),notes=sum(bool(t['notes']) for t in results),issues=problems,warnings=warns,
                 visual_review='需查看真实渲染',scientific_review='需核对原始证据',pages=results)
 
@@ -187,4 +196,5 @@ def verify(book,payload):
     import reveals
     report['cuts']=reveals.verify(book,report)
     native.guard(not issues,' / '.join(issues))
+    report['defects']=preferences.problems(book,report)
     return report

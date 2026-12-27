@@ -2,7 +2,7 @@
 
 S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文把 `python -I -B "<S>/scripts/studio.py"` 简写为 `studio`。把 `<S>` 换为真实路径。macOS 常用 `python3`。没有同名全局命令。Python 3.10 及以上，脚本只用标准库，不发网络请求、不读取 API 配置。建议先做一次自检。
 
-指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
+科研新稿按 [V54 制稿与验收](delivery.md) 做整稿复核，指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
 
 ## 可执行的动作
 

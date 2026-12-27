@@ -28,6 +28,7 @@ import catalog
 import reveals
 import cut_review
 import target_review
+import preferences
 import cases as case_library
 import wording
 from native import guard, read_spec as load
@@ -61,6 +62,7 @@ def brief(a):
             acad=p['academic']
             blocks['cuts']=reveals.GUIDE
             blocks['strategies']=cut_review.STRATEGIES
+            blocks['delivery']=preferences.REVIEW
             blocks['decision_and_review']='由讲述目的和图像决定四类策略，独立核对相邻投影和备注，缺少实页或读图证据不能通过。见 judge/cut-judgment.md。'
             blocks['examples']={'decisions':'同一组数据，四种讲法，第 2、3–4、5–7、8–9 页','defense':'5 分钟答辩，第 3–4、5–7 页','agenda':'多章导航与同装置换结果','sample':'样品对照与同屏','fields':'读基准再合看'}
             blocks['academic_request']=['用途和听众','主讲人、单位、地点及可选信息','首页背景偏好','科学主线和分问题','本地与网络资料范围','篇幅及是否硬限','用户明确的目标分']
@@ -135,15 +137,36 @@ def make(file):
     report=audit.verify(b,payload)
     return b,payload,report
 
+def policy(book):
+    mode=book.s.get('purpose','academic')
+    guard(mode in ('academic','teaching','defense','group','interview','business'),'purpose 请使用 brief 的模式名')
+    blocks=brief(argparse.Namespace(mode=mode,request=book.s.get('talk_goal','')))
+    return dict(mode=mode,styles=[dict(name=b['style'],revision=b['revision'],
+                count=len(b['instructions'])) for b in blocks],sha256=digest(canonical(blocks)))
+
+def repair(a):
+    guard(a.output.parent.resolve()==a.plan.parent.resolve() and a.output.suffix.lower()=='.json',
+          '在计划原目录另取新的 JSON 文件名，保留相对图源')
+    candidate,actions=preferences.repair(load(a.plan))
+    b=native.Book(candidate,a.plan.resolve().parent)
+    report=audit.verify(b,b.generate())
+    path=save(a.output,(text(candidate)+'\n').encode('utf8'))
+    return dict(file=str(path),changes=actions,remaining=report['defects'],
+                review='revise' if report['defects'] else 'pending',
+                next_action='改正 remaining 中的语义和选图问题，再 build、render、finish 或 goal。')
+
 def short(b,payload,report):
     return dict(pages=report['count'],agenda=[s['page'] for s in b.rows if s['kind']=='agenda'],seconds=b.rows[-1]['time_end'],
                 notes=report['notes'],pictures=report['distinct_pictures'],sha256=digest(payload),
                 part_fingerprint=content_fingerprint(payload),warnings=report['warnings'],
-                status='原生结构与计划对照通过。仍需按原文核实科学内容、查看实际渲染和相邻画面。')
+                preferences=policy(b),defects=report['defects'],
+                review='revise' if report['defects'] else 'pending',
+                status='草稿。先修复 defects，再 render 和 finish。指定目标分时改用 goal。')
 
 def build(a):
     path=ROOT/('lab/plan.json' if a.classroom else 'demo/plan.json') if a.cmd=='demo' else a.plan
     b,payload,report=make(path)
+    policy(b)
     if a.cmd=='demo':
         field='classroom' if a.classroom else 'content'
         guard(load(ROOT/'demo/expect.json')[field]==content_fingerprint(payload),'示例的部件与基准不同')
@@ -169,21 +192,31 @@ def cuts(a):
     if a.prepare or a.review:
         guard(a.renders is not None,'需要 --renders 实际渲染目录')
         packet=cut_review.packet(book,result,a.plan.read_bytes(),data,a.renders)
-        if a.cmd=='goal':
+        if a.cmd in ('goal','finish'):
             packet=target_review.form(packet,result,a.brief.read_text(encoding='utf-8-sig'))
+            packet['policy']=policy(book)
             if a.prepare:
                 guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
                 out=save(a.prepare,text(packet).encode('utf8'))
-                return dict(review='pending',pages=result['count'],file=str(out),
+                return dict(review='revise' if result['defects'] else 'pending',defects=result['defects'],
+                            pages=result['count'],file=str(out),
                             next_action='先看本版实际画面、备注及原始证据，填写整稿和切页评审，最后才核对目标分。')
-            return target_review.decide(book,packet,load(a.review),a.target,profile('academic')['rubric'],weighted)
+            submitted=load(a.review)
+            guard(submitted.get('policy')==packet['policy'],'生效偏好已改变，重新核对当前版本')
+            if a.cmd=='goal':
+                guard(a.target is not None,'目标评分复核需要 --target 分数')
+            return target_review.decide(book,packet,submitted,getattr(a,'target',None),profile('academic')['rubric'],weighted)
         if a.prepare:
             guard(a.prepare.suffix.lower()=='.json','评审单请使用 JSON 文件')
             out=save(a.prepare,text(packet).encode('utf8'))
             return dict(review='pending',groups=len(packet['groups']),file=str(out),
                         next_action='交给裁判逐屏查看实际画面，按独立判断填写评审单，不以结构通过代替科学评审。')
-        return cut_review.assess(book,packet,load(a.review))
-    return dict(pages=result['count'],cuts=result['cuts'],warnings=result['warnings'],review='pending',
+        assessment=cut_review.assess(book,packet,load(a.review))
+        missing=[d for d in result['defects'] if d['code'] in ('choice','order')]
+        if missing:
+            assessment.update(review='revise',defects=missing,next_action='先修订以上出场依据与次序，再重新放映核对。')
+        return assessment
+    return dict(pages=result['count'],cuts=result['cuts'],warnings=result['warnings'],defects=result['defects'],review='pending',
                 next_action='结构核对完成。要审核讲法，先 render，再用 cuts --renders 目录 --prepare 文件生成评审单。')
 
 def inspect(a):
@@ -256,6 +289,7 @@ def selfcheck(a=None):
     guard(set(reveals.PATTERNS)==set(cut_review.STRATEGY)==set(reveals.GUIDE),'未覆盖所有出场方式')
     for name,count in reveals.TEMPLATES.items():
         bk,body,review=make(ROOT/'sequences'/(name+'.json'))
+        guard(not review['defects'], name+' 范例偏好回归 '+str(review['defects']))
         guard(review['count']==review['notes']==count,'切页模板页数与备注不符 '+name)
         if name=='decisions':
             cases=cut_review.units(bk)
@@ -263,9 +297,11 @@ def selfcheck(a=None):
                   all(g['goal'] and g['alternative'] for g in cases),'四种讲法或依据缺失')
         examples[name]=count
     guard(examples==info['sequence_examples'],'版本登记与实际可重建模板不一致')
+    guard(not report['defects'] and not labreport['defects'],'随包计划未通过偏好检查')
+    checks=preferences.regression(ROOT/'sequences',audit)
     return dict(integrity='通过',release=info['portable_release'],case_index=case_library.validate(),sequences=examples,files=len(expected),workbench=info['workbench'],versions={k:p['revision']for k,p in profiles.items()},
                 instructions=sum(len(p['rules'])for p in profiles.values()),academic_criteria=len(profiles['academic']['criteria']),
-                policy=info['rules'],demo=short(b,payload,report),classroom=short(lab,labfile,labreport),
+                policy=info['rules'],preference_tests=checks,demo=short(b,payload,report),classroom=short(lab,labfile,labreport),
                 note='合格仅指离线迁移与结构复现，未调用外部模型、搜索或本机渲染。')
 
 def office_app():
@@ -358,15 +394,20 @@ def main():
     action=q.add_mutually_exclusive_group()
     action.add_argument('--prepare',type=Path)
     action.add_argument('--review',type=Path)
-    q=sub('goal',cuts)
+    for cmd in ('finish','goal'):
+        q=sub(cmd,cuts)
+        q.add_argument('plan',type=Path)
+        q.add_argument('deck',type=Path)
+        q.add_argument('--brief',required=True,type=Path)
+        q.add_argument('--renders',required=True,type=Path)
+        if cmd=='goal':
+            q.add_argument('--target',type=float,help='用户指定的百分制目标，复评时必填')
+        action=q.add_mutually_exclusive_group(required=True)
+        action.add_argument('--prepare',type=Path)
+        action.add_argument('--review',type=Path)
+    q=sub('repair',repair)
     q.add_argument('plan',type=Path)
-    q.add_argument('deck',type=Path)
-    q.add_argument('--brief',required=True,type=Path)
-    q.add_argument('--renders',required=True,type=Path)
-    q.add_argument('--target',type=float,help='用户指定的百分制目标，复评时必填')
-    action=q.add_mutually_exclusive_group(required=True)
-    action.add_argument('--prepare',type=Path)
-    action.add_argument('--review',type=Path)
+    q.add_argument('output',type=Path)
     q=sub('build',build)
     q.add_argument('plan',type=Path)
     q.add_argument('output',type=Path)
@@ -393,6 +434,7 @@ def main():
         result=a.action(a)
         print(text(result))
         if isinstance(result,dict) and result.get('issues'):return 1
+        if a.cmd in ('finish','goal') and a.review and result.get('review')!='pass':return 1
         return 0
     except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError,csv.Error,OSError,subprocess.SubprocessError,audit.ET.ParseError,audit.zipfile.BadZipFile) as e:
         print('未完成 · '+str(e),file=sys.stderr)

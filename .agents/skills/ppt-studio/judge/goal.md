@@ -26,7 +26,7 @@ studio goal 计划.json 第1稿.pptx --renders 实页1 --brief 任务与科学�
 准备后由评审读图，将待评文件复制为已评文件，填写以下字段。不要给每页统一占位分。
 
 - `cuts` 按[工具说明](../references/usage.md)中的切页评审单填写。先核上下文和替代排法，逐屏写依据，填推荐策略与结论。
-- `checks` 每项给 verdict（pass、revise 或 pending）、pages（从 1 起的实际页码数组）、finding（可见事实），非通过项写 repair（具体动作）。封面页必须含 1。
+- `checks` 每项给 verdict（pass、revise 或 pending）、pages（从 1 起的实际页码数组）、finding（可见事实），非通过项写 repair（具体动作）。封面页必须含 1。按[四项偏好](../references/delivery.md)核实首尾代表图、逐页短标题及结论箭头，保留表单中的版本、任务和原文。
 - `pages` 每一页都填 observation（画面及失分依据）、scores（style、relevance、layout、charts 四个数字）和需要改动时的 repair。未达分必须指出具体改法。
 
 `pass` 才能将本版标为达到模型评审目标。`revise` 要实际调用对应工具修复，`pending` 优先补核。脚本检查版本与覆盖、计算得分并列出动作，未接入语言模型，不会代替读图与写稿。没有工具、外部手改稿或纯文本稿无法套用此命令时，在项目内用同等表格记录，说明实际核验范围和降级情况。
