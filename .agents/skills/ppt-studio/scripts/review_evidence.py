@@ -20,7 +20,8 @@ def fingerprint(page,png):
     # Compare what was shown or said. Renaming an object does not change the talk.
     return digest([png,page['note_lines'],page['hidden'],page['timing'],
                    list(page['paragraphs'].values()),
-                   sorted(digest([p['sha256'],p['crop'],p['box']]) for p in page['pictures'].values())])
+                   sorted(digest([p['sha256'],p['crop'],p['box'],p.get('alt','')])
+                          for p in page['pictures'].values())])
 
 def scenes(form):
     return {x['page']:x.get('observation','') for g in form['cuts']['groups'] for x in g['screens']}

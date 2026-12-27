@@ -93,7 +93,7 @@
     "scripts/preferences.py": "3a13dbb5a9ffad8a81487b30c3a685f0661d4505d456c4408a97c828ed4c5978",
     "scripts/repair_claims.py": "d75076ba185688c333e19407cb26e4ceefca9399e46421ad07e14e67faf3b30c",
     "scripts/reveals.py": "9ba69acbdcd177112d3b3e6485a080cb5adcd542a79d47570c7938105c0dece8",
-    "scripts/review_evidence.py": "671c999709b5785bbe612bcb2b2605bc287da2a6656f110517f8a39fce2368b7",
+    "scripts/review_evidence.py": "84c4cad8152197ad3b381f210e699c4adb2ae5eaf0340a6542578b29ddc9f1a4",
     "scripts/revision_layout.py": "0dc14b62e018a9e1e593ff086e8dec16f85311a4947f018693bcb3ce85f03ea6",
     "scripts/scientific_text.py": "2913731786c0a75977aabe0f982eac8c31aacff4ab0e211f05d585f624816b75",
     "scripts/slide_reader.py": "8833fa4aa3b3fe24ec80d2f91e1db480ea6a9f5c27379253df3018e6367df92e",
