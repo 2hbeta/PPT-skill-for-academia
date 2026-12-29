@@ -39,7 +39,9 @@ def check_files(root, files):
 
 def run(at, *options):
     tool = at / 'scripts' / 'studio.py'
-    job = subprocess.run([sys.executable, '-I', '-B', '-S', str(tool), *map(str, options)],
+    # The optional PDFium backend needs the interpreter's installed site packages.
+    flags = [] if options == ('doctor',) else ['-S']
+    job = subprocess.run([sys.executable, '-I', '-B', *flags, str(tool), *map(str, options)],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=120)
     require(job.returncode == 0, job.stderr.decode('utf-8','replace')[:700] or '自检失败')
     return json.loads(job.stdout)
@@ -83,10 +85,10 @@ def install(folder, manifest):
     dest = parent / SKILL.name
     expected = {p[len(SKILL.as_posix())+1:]:d for p,d in manifest.items()
                 if p.startswith(SKILL.as_posix()+'/')}
-    # Only the standalone skill needs a copy of the visible root template.
-    template = 'templates/academic-request.txt'
-    request = '学术PPT需求模板.txt'
-    expected[template] = manifest[request]
+    # A standalone installation also gets the offline browser fallback.
+    extras = {'templates/academic-request.txt': '学术PPT需求模板.txt',
+              'templates/offline.html': '离线应急.html'}
+    expected.update({key: manifest[name] for key, name in extras.items()})
     require('integrity.json' in expected and 'SKILL.md' in expected, '不存在完整技能清单')
     require(not dest.is_symlink(), '已有同名链接，未更改')
     if dest.exists():
@@ -98,7 +100,7 @@ def install(folder, manifest):
         for rel in expected:
             p = temporary / rel
             p.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(BASE / request if rel == template else SOURCE / rel, p)
+            shutil.copyfile(BASE / extras[rel] if rel in extras else SOURCE / rel, p)
         verified(temporary, expected)
         # A Windows file scanner may briefly retain a handle after verification.
         for attempt in range(7):
@@ -120,6 +122,7 @@ def main():
     parser = argparse.ArgumentParser(description='校验 PPT-Codex，或只复制 ppt-studio 技能。不会安装依赖。')
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument('--check', action='store_true', help='验证原包和示例，默认操作')
+    actions.add_argument('--doctor', action='store_true', help='验证原包并检查字体和预览工具，不启动 Office')
     actions.add_argument('--user', action='store_true', help='复制到当前用户的 Codex 技能目录')
     actions.add_argument('--project', type=Path, help='复制到指定项目的 .agents/skills')
     actions.add_argument('--demo', type=Path, help='在新文件路径重建示例 PPTX')
@@ -137,7 +140,24 @@ def main():
         print('课堂数据样稿',result['classroom']['pages'],'页，讲稿',result['classroom']['seconds'],'秒。')
         print('连续切页模板',result['sequences'])
         print('已拦截测试漏项',result['preference_tests'],'· 新稿仍须逐页放映复核')
-        if a.user or a.project:
+        if a.doctor:
+            info = run(SOURCE, 'doctor')
+            fonts = info['fonts']
+            print(info['os'], '· Python', info['python'], '·', info['standalone'])
+            if 'macos' in info:
+                mac = info['macos']
+                print('macOS', mac['version'], '·', mac['hardware'], '·', mac['python'])
+                print(mac['guidance'])
+                if mac['package_url']:
+                    print(mac['package_url'])
+            print('新稿自动字体', fonts['latin'], '/', fonts['east_asian'], '· 项目符号', fonts['bullet'])
+            for warning in fonts['warnings']:
+                print(warning)
+            print('预览顺序', ' → '.join(info['render_order']) or '手动核对')
+            print('PDF 转图', ' → '.join(info['pdf_tools']) or '未检测到')
+            print(info['next_action'])
+            print('应急方案请打开同目录的《离线应急.html》。本次检查不安装软件，不启动 Office。')
+        elif a.user or a.project:
             install(None if a.user else a.project.expanduser(),records)
         elif a.demo:
             print(run(SOURCE, 'demo', a.demo)['file'])

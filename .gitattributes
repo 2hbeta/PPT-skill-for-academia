@@ -5,6 +5,7 @@
 *.json diff
 *.txt diff
 *.ps1 diff
+*.sh diff
 *.yaml diff
 *.pptx binary
 *.pdf binary

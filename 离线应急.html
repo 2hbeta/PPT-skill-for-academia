@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; connect-src 'none'; object-src 'none'">
+<title>离线科学汇报 | PPT for Academia</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#132d43;background:#eff4f6;line-height:1.6;--teal:#006d6a;--line:#c8d8df}
+body,h1,h2,p{margin:0}
+main,header{width:min(1560px,95vw);margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 0;gap:1rem}
+h1{font-size:1.5rem;letter-spacing:-.03em}
+header span{color:var(--teal);font-weight:650;font-size:.86rem}
+.shell{display:grid;grid-template-columns:minmax(315px,29%) minmax(0,1fr);gap:2vw;align-items:start}
+.editor{background:white;border:1px solid var(--line);padding:1.2rem;border-radius:14px}
+label,.label{display:block;font-weight:700;margin:14px 0 4px}
+label:first-child{margin-top:0}
+input,textarea,button{font:inherit;color:inherit}
+input,textarea{display:block;width:100%;border:1px solid #a1b8c3;border-radius:6px;padding:8px 10px;background:#fbfdfe;line-height:1.5}
+textarea{resize:vertical;min-height:3rem}
+:focus-visible{outline:3px solid #008b87;outline-offset:3px}
+#data{font:14px/1.6 ui-monospace,Consolas,monospace;tab-size:8;min-height:7rem}
+button{background:white;border:1px solid var(--line);padding:.55rem .95rem;font-weight:600;border-radius:8px;min-height:44px;cursor:pointer}
+button:enabled:hover{border-color:var(--teal);box-shadow:0 2px 4px #1033411c}
+button:disabled{opacity:.44;cursor:default}
+.primary{background:var(--teal);color:white;border-color:var(--teal)}
+#generate{width:100%;margin-top:14px}
+.bar,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row{justify-content:space-between}
+.small,.small button,.help,.feedback{font-size:.86rem}
+.small button{padding:.4rem .7rem}
+.help{color:#466277;margin:6px 0}
+details{margin:10px 0 0;font-size:.88rem;color:#3e5c72}
+summary{cursor:pointer;color:var(--teal);font-weight:650}
+.feedback{color:#005e5b;margin-top:8px;overflow-wrap:anywhere}
+.error{color:#ad3118;font-weight:650}
+.preview{position:sticky;top:12px;min-width:0}
+.preview>.row{margin:0 0 12px}
+.stage{--u:1px;position:relative;box-shadow:0 9px 30px #122d4817;overflow:hidden;background:white;aspect-ratio:16/9}
+.slide{height:100%;width:100%;display:none}
+.slide.on{display:block}
+.slide svg{display:block;height:100%;width:100%;font-family:inherit}
+.stage.invalid .slide{display:none}
+.stage:not(.invalid) .placeholder{display:none}
+.placeholder{display:grid;place-items:center;text-align:center;height:100%;padding:24px;color:#355369}
+.controls{margin:14px 0;display:flex;align-items:center;justify-content:center;gap:18px}
+.controls span{font-variant-numeric:tabular-nums}
+#kind{font-weight:700;color:var(--teal)}
+#exit{display:none}
+.playing{overflow:hidden}
+.playing .editor,.playing header,.playing .preview>.row,.playing .preview>.help{display:none}
+.playing .preview{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#081c2a;color:white;z-index:2}
+.playing .stage{width:min(100vw,calc((100vh - 78px)*16/9));width:min(100vw,calc((100dvh - 78px)*16/9))}
+.playing .controls button{color:#152f40}
+.playing #exit{display:block}
+@media(max-width:890px){
+ .shell{display:flex;flex-direction:column;gap:24px}
+ .editor,.preview{width:100%}.preview{position:static}
+ header{display:block;padding:12px 0}h1{font-size:1.3rem}
+ .controls{gap:8px}.controls button{padding:.5rem .7rem}
+ .preview>.row .bar button{font-size:.89rem;padding:.4rem .6rem}
+ .editor{padding:1rem}main{padding-bottom:1rem}
+}
+@page{size:A4 landscape;margin:0}
+@media print{
+ html,body,main,.shell,.preview,.playing .preview,.playing{background:white!important;width:100%;margin:0;padding:0;display:block!important;position:static;overflow:visible;color:#132d43}
+ header,.editor,.preview>.row,.controls,.preview>.help{display:none!important}
+ .stage,.playing .stage{width:100%;height:auto;aspect-ratio:auto;box-shadow:none;overflow:visible}
+ .stage:not(.invalid) .slide{display:block;break-inside:avoid;page-break-inside:avoid;height:auto;padding:7mm 9mm}
+ .slide+.slide{page-break-before:always;break-before:page}
+ .slide svg{width:100%;height:auto;max-height:91vh}
+ .stage.invalid .placeholder{padding:30mm}
+}
+</style>
+</head>
+<body>
+<header><h1>离线科学汇报</h1><span>PPT for Academia　/　本地浏览器版</span></header>
+<main class="shell">
+<section class="editor" aria-label="汇报内容">
+ <div class="row small"><b>数据表</b><div class="bar"><button id="open">打开文件</button><button id="sample">载入示例</button></div></div>
+ <input type="file" id="file" accept=".csv,.tsv,.txt" hidden style="display:none" aria-label="选择 UTF-8 数据表">
+ <p class="help" id="hint">粘贴表格或打开 UTF-8 CSV、TSV 文件。首列为 X，后面 1 至 4 列为同单位的 Y。</p>
+ <textarea id="data" aria-label="数据表" aria-describedby="hint" rows="7" spellcheck="false" wrap="off" autocomplete="off"></textarea>
+ <details><summary>表格怎么填？</summary>
+ <p>首行为列名，末尾用括号标单位，如 时间 (s)、组别 A (mV)。无量纲用 (1)。用英文逗号或制表符分列，小数点用英文句点。支持负值、零和科学计数法。每行是一组数值，不要合并单元格或留空。</p>
+ <p>每列名称不超过 22 个字符，最多 500 行数据、256 KiB 文件。一个图只共用一个纵轴。若各组量纲不同，请分开制图。输入为文本，无法读取 XLSX 工作簿或执行单元格公式。</p>
+ </details>
+ <label for="title">汇报题目</label><input id="title" maxlength="40" autocomplete="off" placeholder="例如 两组样品的温度响应">
+ <label for="condition">实验条件与适用范围</label><textarea id="condition" rows="2" maxlength="72" autocomplete="off" placeholder="简述样品、方法、限制或待核项"></textarea>
+ <label for="claim">你的判断</label><textarea id="claim" rows="2" maxlength="86" autocomplete="off" placeholder="填写你核对过的结论，或写明尚无结论"></textarea>
+ <button id="generate" class="primary">生成三页汇报</button>
+ <div id="message" class="feedback" role="status" aria-live="polite"></div>
+ <p class="help">更换数据会清空原来的判断，避免把旧结论带进新报告。刷新或关闭前请先打印保存。</p>
+</section>
+<section class="preview" aria-label="放映预览" id="preview">
+ <div class="row"><span id="kind">模拟示例</span><div class="bar"><button id="play">放映</button><button id="print" class="primary">打印 / 存为 PDF</button></div></div>
+ <div class="stage" id="stage"><div class="placeholder">内容已修改，请重新生成汇报。</div><div class="slide"></div><div class="slide"></div><div class="slide"></div></div>
+ <nav class="controls" aria-label="翻页"><button id="prev">上一页</button><span id="counter" aria-live="polite"></span><button id="next">下一页</button><button id="exit">退出</button></nav>
+ <p class="help">左右方向键或轻扫画面翻页，Esc 退出放映。手机可横屏查看。打印时选横向、每张纸一页，关闭页眉页脚，先检查预览是否共三页。</p>
+ <p class="help">仅在浏览器内处理，不上传或保存数据，不调用 AI，也不推断科学结论。此页生成浏览器放映稿，可用打印功能另存 PDF。需要可编辑 PPTX 和正式复核时，请返回完整制稿包。</p>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const slides=Array.from(document.querySelectorAll('.slide'));
+const fields=['data','title','condition','claim'];
+const example=[
+ '时间 (s),对照组 (mV),试验组 (mV)\n0,-3,-2\n1,-1,0\n2,1,2\n3,2,4\n4,3,6\n5,4,7',
+ '两组信号的时间变化','课堂模拟数据，采样间隔为 1 秒。仅演示排版与读图。','模拟示例中，试验组在各采样时刻的读数均高于对照组。'
+];
+const ink='#102f46',teal='#00796f',dim='#446174',colors=['#00736d','#ce5013','#3159b9','#852e8b'];
+let current=0,valid=false,loading=false;
+const fail=txt=>{throw new Error(txt)};
+function status(txt,bad=false){
+ $('message').textContent=txt;
+ $('message').classList.toggle('error',bad);
+}
+function nav(page){
+ current=Math.max(0,Math.min(2,page));
+ slides.forEach((s,i)=>s.classList.toggle('on',valid&&i===current));
+ $('stage').classList.toggle('invalid',!valid);
+ $('prev').disabled=!valid||current===0;
+ $('next').disabled=!valid||current===2;
+ $('print').disabled=$('play').disabled=!valid;
+ $('counter').textContent=valid?(current+1)+' / 3　'+['封面','图表','结论'][current]:'待生成';
+}
+function dirty(reset){
+ valid=false;
+ if(reset){
+  $('claim').value='';
+  for(const k of ['title','condition'])if($(k).value===example[fields.indexOf(k)])$(k).value='';
+ }
+ $('kind').textContent='待生成';
+ nav(0);
+ status('请核对数据、实验条件和判断，再生成汇报。');
+}
+function sample(ask){
+ if(ask&&!confirm('载入模拟示例会替换当前输入，继续吗？'))return;
+ fields.forEach((k,i)=>$(k).value=example[i]);
+ build(false);
+}
+function splitLine(line,sep,n){
+ const cells=[];
+ let s='',quoted=false,closed=false;
+ for(let i=0;i<line.length;i++){
+  let ch=line[i];
+  if(quoted){
+   if(ch!=='"')s+=ch;
+   else if(line[i+1]==='"'){s+='"';i++}
+   else{quoted=false;closed=true}
+  }else if(ch===sep){cells.push(s.trim());s='';closed=false}
+  else if(ch==='"'&&!s.trim()&&!closed){quoted=true;s=''}
+  else if(ch==='"'||(closed&&ch.trim()))fail('第 '+n+' 行的引号格式有误。');
+  else s+=ch;
+  if(cells.length>4)fail('最多支持 1 列 X 和 4 列 Y。');
+ }
+ if(quoted)fail('第 '+n+' 行缺少结束引号。请勿在单元格内换行。');
+ cells.push(s.trim());return cells;
+}
+function parse(raw){
+ if(raw.length>262144)fail('表格过大，请选择需要展示的行。');
+ const lines=raw.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n+$/,'').split('\n');
+ if(lines.length<2||lines.length>501)fail('请填写一行列名及 1 至 500 行数据。');
+ const sep=lines[0].includes('\t')?'\t':',';
+ const names=splitLine(lines[0],sep,1);
+ if(names.length<2||names.length>5)fail('需要 1 列 X 和 1 至 4 列 Y。请用英文逗号或制表符分列。');
+ const cols=names.map((v,i)=>{
+  if(v.length>22)fail('第 '+(i+1)+' 列名过长，请缩短至 22 个字符以内。');
+  const m=/^(.+?)\s*[（(]([^()（）]+)[)）]$/.exec(v);
+  if(!m||!m[1].trim()||!m[2].trim())fail('第 '+(i+1)+' 列请用“列名 (单位)”格式，无量纲写 (1)。');
+  return {name:m[1].trim(),unit:m[2].trim()};
+ });
+ if(new Set(cols.slice(1).map(v=>v.unit)).size!==1)fail('各 Y 列单位不同，请统一单位或分开制作。');
+ if(new Set(cols.slice(1).map(v=>v.name)).size!==cols.length-1)fail('请为每组 Y 数据填写不同的名称。');
+ const rows=lines.slice(1).map((s,i)=>{
+  const v=splitLine(s,sep,i+2);
+  if(v.length!==cols.length)fail('第 '+(i+2)+' 行的列数与表头不符。');
+  return v.map((z,j)=>{
+   const num=Number(z);
+   if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(z)||!isFinite(num)||Math.abs(num)>1e100||
+     (num!==0&&Math.abs(num)<1e-100)||(num===0&&/[1-9]/.test(z.split(/e/i)[0])))
+    fail('第 '+(i+2)+' 行第 '+(j+1)+' 列不是可用数值。请核对空格、单位和数值范围。');
+   return num;
+  });
+ });
+ return {names,cols,rows};
+}
+const ns='http://www.w3.org/2000/svg';
+function node(p,tag,attr,txt){
+ const e=document.createElementNS(ns,tag);
+ for(const [k,v] of Object.entries(attr))e.setAttribute(k,String(v));
+ if(txt!==undefined)e.textContent=txt;
+ p.appendChild(e);return e;
+}
+const rect=(p,x,y,width,height,fill)=>node(p,'rect',{x,y,width,height,fill});
+const line=(p,x1,y1,x2,y2,stroke,w=2)=>node(p,'line',{x1,y1,x2,y2,stroke,'stroke-width':w});
+function text(p,x,y,t,size,col=ink,b=400,anchor='start',max=1200){
+ const el=node(p,'text',{x,y,'font-size':size,'font-weight':b,fill:col,'text-anchor':anchor},t);
+ const w=el.getComputedTextLength();
+ if(w>max){el.setAttribute('textLength',max);el.setAttribute('lengthAdjust','spacingAndGlyphs')}
+ return el;
+}
+function wrap(p,x,y,t,len,size,spacing,w,col,b){
+ const chars=Array.from(t);
+ for(let i=0;i<chars.length;i+=len)text(p,x,y+i/len*spacing,chars.slice(i,i+len).join(''),size,col,b,'start',w);
+}
+function axis(vals){
+ let lo=Math.min(...vals),hi=Math.max(...vals);
+ if(hi===lo){let d=Math.abs(lo)*.2||1;lo-=d;hi+=d}
+ const span=hi-lo;
+ if(span<1e-10*Math.max(Math.abs(lo),Math.abs(hi)))fail('数值过于接近，请先转换为相对基准的变化量。');
+ const ticks=Array.from({length:5},(_,i)=>lo+span*i/4);
+ let labels;
+ for(let places=4;places<=14;places++){
+  labels=ticks.map(v=>Math.abs(v)<span*1e-13?'0':String(Number(v.toPrecision(places))));
+  if(new Set(labels).size===ticks.length)break;
+ }
+ return {pos:v=>(v-lo)/span,labels,lo,hi};
+}
+function mark(p,x,y,index,sz){
+ const fill=colors[index],r=sz;
+ if(index===0)node(p,'circle',{cx:x,cy:y,r,fill});
+ if(index===1)rect(p,x-r,y-r,r*2,r*2,fill);
+ if(index===2)node(p,'polygon',{points:[[x,y-r*1.35],[x-r*1.2,y+r],[x+r*1.2,y+r]].join(' '),fill});
+ if(index===3)node(p,'polygon',{points:[[x,y-r*1.4],[x+r*1.4,y],[x,y+r*1.4],[x-r*1.4,y]].join(' '),fill});
+}
+function chart(p,d,small){
+ const {rows,cols,names}=d;
+ const X=axis(rows.map(r=>r[0])),Y=axis(rows.flatMap(r=>r.slice(1)));
+ const x=small?756:180,y=small?285:232,w=small?445:990,h=small?250:310;
+ if(!small){
+  const count=cols.length-1;
+  const step=1130/count;
+  for(let j=0;j<count;j++){
+   mark(p,82+j*step,133,j,9);
+   text(p,102+j*step,141,cols[j+1].name,25,ink,600,'start',step-38);
+  }
+  text(p,68,195,'Y  ('+cols[1].unit+')',24,dim,500,'start',1080);
+ }
+ for(let i=0;i<=4;i++){
+  const a=x+w*i/4,b=y+h-h*i/4;
+  line(p,x,b,x+w,b,'#d3e0e5');line(p,a,y,a,y+h,'#e5ecee');
+  if(!small){
+   text(p,a,y+h+42,X.labels[i],23,dim,400,'middle',175);
+   text(p,x-20,b+8,Y.labels[i],23,dim,400,'end',145);
+  }
+ }
+ if(Y.hi>0&&Y.lo<0){const zero=y+h-h*Y.pos(0);line(p,x,zero,x+w,zero,'#6d8596',2)}
+ if(!small)text(p,x+w/2,633,names[0],26,ink,600,'middle',900);
+ const sz=small?6:rows.length>120?4:9;
+ for(const row of rows)for(let j=1;j<cols.length;j++)mark(p,x+w*X.pos(row[0]),y+h-h*Y.pos(row[j]),j-1,sz);
+}
+function build(scroll){
+ if(loading)return;
+ valid=false;nav(0);
+ try{
+  const raw=$('data').value,d=parse(raw);
+  const [title,cond,claim]=fields.slice(1).map(k=>$(k).value.trim().replace(/\s+/g,' '));
+  if(!title||!cond||!claim)fail('请填写题目、实验条件和你的判断。暂时没有结论时请明确写出。');
+  if(title.length>40||cond.length>72||claim.length>86)fail('题目、条件或结论过长，请缩短后重试。');
+  const sim=raw.trim()===example[0];
+  const tag=sim?'模拟数据':'本地数据';
+  const doc=slides.map((el,i)=>{
+   el.textContent='';el.classList.add('on');
+   const p=node(el,'svg',{viewBox:'0 0 1280 720',width:1280,height:720,role:'img','aria-label':[title,'原始数据散点图',claim][i]});
+   rect(p,0,0,1280,720,'#fff');rect(p,0,0,1280,11,teal);
+   line(p,68,658,1212,658,'#d5e1e6');
+   text(p,68,695,tag+'   /   '+d.rows.length+' 个观测记录',21,dim,500);
+   text(p,1210,695,'0'+(i+1)+' / 03',22,teal,700,'end');
+   return p;
+  });
+  text(doc[0],68,120,'科学汇报',28,teal,700);
+  const len=title.length>26?11:10,sz=title.length>26?50:57;
+  wrap(doc[0],68,238,title,len,sz,78,606,ink,750);
+  chart(doc[0],d,true);
+  text(doc[0],68,608,d.cols.slice(1).map(v=>v.name).join('  /  '),26,dim,500,'start',1135);
+  text(doc[1],68,81,'原始数据',46,ink,750);
+  text(doc[1],1210,73,'每个点对应一条记录，重合点可能互相遮挡',21,dim,400,'end',730);
+  chart(doc[1],d,false);
+  text(doc[2],68,91,'结论与适用条件',46,ink,750);
+  text(doc[2],68,172,'主要判断',26,teal,700);
+  wrap(doc[2],68,236,claim,25,42,55,1130,ink,700);
+  line(doc[2],68,456,1212,456,'#d5e1e6');
+  text(doc[2],68,515,'适用条件',26,teal,700);
+  wrap(doc[2],68,565,cond,36,30,45,1130,ink,500);
+  $('kind').textContent=tag+'　/　'+(d.cols.length-1)+' 组';
+  status('已生成三页。请核对图表与判断后再使用。');
+  valid=true;nav(0);
+  if(scroll&&innerWidth<=890)$('preview').scrollIntoView({block:'start'});
+ }catch(e){nav(0);status(e.message,true)}
+}
+function play(on){
+ if(on&&!valid)return;
+ document.body.classList.toggle('playing',on);
+ (on?$('exit'):$('play')).focus();
+}
+fields.forEach(k=>$(k).addEventListener('input',()=>dirty(k==='data')));
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const f=$('file').files[0];$('file').value='';if(!f)return;
+ if(f.size>262144){status('文件超过 256 KiB，请选取需要使用的部分。',true);return}
+ if($('data').value&&$('data').value!==example[0]&&!confirm('打开文件会替换表格并清空判断，继续吗？'))return;
+ loading=true;
+ const buttons=fields.concat(['sample','open','generate']);
+ buttons.forEach(k=>$(k).disabled=true);
+ try{
+  const s=await f.text();
+  if(/[\uFFFD\u0000]/.test(s))fail('请另存为 UTF-8 CSV 或 TSV 文件。');
+  parse(s);$('data').value=s;dirty(true);
+ }catch(e){status('未替换原表。'+e.message,true)}
+ finally{loading=false;buttons.forEach(k=>$(k).disabled=false)}
+};
+$('sample').onclick=()=>sample(true);
+$('generate').onclick=()=>build(true);
+$('play').onclick=()=>play(true);
+$('exit').onclick=()=>play(false);
+$('next').onclick=()=>nav(current+1);
+$('prev').onclick=()=>nav(current-1);
+$('print').onclick=()=>{if(valid)window.print()};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||!valid||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+ if(e.key==='Escape'&&document.body.classList.contains('playing'))play(false);
+ if(['ArrowLeft','ArrowRight','PageUp','PageDown'].includes(e.key)){
+  e.preventDefault();nav(current+(['ArrowLeft','PageUp'].includes(e.key)?-1:1));
+ }
+});
+let touch=null;
+$('stage').addEventListener('touchstart',e=>{touch=e.touches.length===1?e.touches[0]:null},{passive:true});
+$('stage').addEventListener('touchend',e=>{
+ if(!touch||!valid)return;
+ const a=e.changedTouches[0],dx=a.clientX-touch.clientX,dy=a.clientY-touch.clientY;
+ if(Math.abs(dx)>38&&Math.abs(dx)>1.5*Math.abs(dy))nav(current+(dx>0?-1:1));
+ touch=null;
+},{passive:true});
+sample(false);
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
+<title>PPT for Academia · 从这里开始</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6f2;color:#152d42;font:17px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;margin:0}
+main,footer{max-width:960px;padding:0 6%;margin:auto}header{color:white;background:#112e43;border-bottom:5px solid #29b8ac;padding:44px 0 36px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,5vw,46px);letter-spacing:-.025em;margin:10px 0 4px;line-height:1.35}
+h2{font-size:23px;line-height:1.4;margin-bottom:.5em}header b,small{font:600 14px/1.6 system-ui;letter-spacing:.08em;color:#85e1d2}
+section{padding:28px 0;display:grid;grid-template-columns:64px 1fr;border-bottom:1px solid #cad7d5}
+i{font:500 27px/1.25 Georgia,serif;color:#007268}
+blockquote{user-select:all;overflow-wrap:anywhere;margin:16px 0;padding:12px 18px;border-left:4px solid #008879;background:#e6f1ee;color:#154044}
+a{color:#006a60;text-underline-offset:4px}nav{display:flex;flex-wrap:wrap;gap:10px 22px;margin-top:12px;align-items:center}
+.go{padding:7px 20px;border-radius:5px;background:#006a60;color:white;text-decoration:none}.go:hover,.go:focus{background:#0a4845}
+footer{font-size:14px;color:#42596a;padding-top:26px;padding-bottom:40px}summary{cursor:pointer;color:#006a60}details{margin-top:12px}
+code{font-size:.95em;overflow-wrap:anywhere}ul{padding-left:1.2em}li{margin:8px 0}
+@media(max-width:550px){section{grid-template-columns:1fr;gap:8px}header{padding:25px 0}i{font-size:22px}}
+</style></head><body>
+<header><main><b>PPT FOR ACADEMIA　 /　 V54.3.3</b>
+<h1>用你的数据做一场科学报告</h1>
+<p>把一句话发给助手，接着发数据和需求。</p></main></header>
+<main>
+<section><i>01</i><div><h2>用 Codex、WorkBuddy 或 DSH 做 PPT</h2>
+<p>把下面这句话发给能下载文件的助手，它会自行取得完整制稿包。接着发数据或图表，说清听众和时长。</p>
+<blockquote>请下载并解压 https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip ，读包内的 AGENTS.md，按里面的规则帮我做 PPT。如果是 Mac，请先识别芯片和系统版本，按需匹配官方安装包。</blockquote>
+<p>已经解压到电脑上？请助手直接读这个文件夹里的 AGENTS.md。不能下载时，可把 ZIP 发给助手。生成可编辑 PPTX 需要助手具备文件制作能力。</p>
+<nav><a href="学术PPT需求模板.txt">可选需求模板</a><a href="examples/classroom.pptx">打开包内的 7 页样稿</a><a href="examples/boundary.pdf">看科学论证示例</a></nav>
+<details><summary>没有 PowerPoint，或者要换电脑放映？</summary>
+<ul><li>本包生成 PPTX 和讲稿只需 Python 3.10 及以上版本。请让助手先找可用的解释器。无需安装工作台。</li>
+<li>Mac 和其他系统使用同一份 ZIP。助手先检查芯片和 macOS 版本，再按需选择兼容的官方软件。</li><li>Windows 优先尝试桌面 PowerPoint。Windows、macOS 和 Linux 均可尝试已安装的 LibreOffice。没有渲染器时可先读文字草稿，用能打开 PPTX 的设备做最后核对。</li>
+<li>换电脑前最好带上已核对的 PDF。演讲前重点检查中文、箭头、公式与换行。Office、WPS 和 Keynote 的显示可能有差异。</li></ul>
+</details></div></section>
+<section><i>02</i><div><h2>手边只有浏览器</h2><p>粘贴数据或导入 CSV、TSV，自己写下测量条件和结论。浏览器在本机生成封面、数据图、结论三页，可直接放映或打印为 PDF。无需联网，不会自动分析数据，也不导出可编辑的 PPTX。</p>
+<nav><a class="go" href="离线应急.html">打开离线应急页 →</a></nav></div></section>
+<section><i>03</i><div><h2>使用其他 AI 助手</h2><p>能下载文件就用同一句话。只能读文字时，把 README.md 和允许分享的资料作为附件。只有文本功能时，先做每页标题、图表安排和讲稿。有文件生成工具时再制作 PPTX。</p>
+<nav><a href="docs/跨模型制稿.txt">跨模型制稿说明</a><a href="docs/操作指南.txt">常见用法</a></nav></div></section>
+</main><footer>文件缺失时，请从原始 ZIP 重新完整解压到可写的新目录。使用 AI 助手前，请确认允许分享相应资料。</footer>
+</body></html>

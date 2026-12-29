@@ -3,11 +3,11 @@ import hashlib
 import math
 from pathlib import Path
 import re
-import shutil
 import struct
 import subprocess
 import tempfile
 import zlib
+import pdf_tools
 
 
 def _sha(file):
@@ -100,15 +100,13 @@ def _pdf_page(file):
 
 
 def _visual(folder,pdf,count):
-    renderer=shutil.which('pdftoppm')
-    if not renderer: return dict(status='pending',reason='缺少 pdftoppm，PDF 逐页画面待核')
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run([renderer,'-l',str(count+1),'-scale-to','800',str(pdf.resolve()),'page'],
-                       cwd=tmp,check=True,timeout=180,capture_output=True)
-        files=sorted(Path(tmp).glob('page-*.ppm'),key=lambda f:int(f.stem.split('-')[-1]))
-        if len(files)!=count:
-            return dict(status='revise',reason=f'PDF 需要 {count} 页，实测 '
-                        +('至少 ' if len(files)>count else '')+f'{len(files)} 页',pages=len(files))
+        try:
+            renderer,files=pdf_tools.render_pages(pdf,Path(tmp),count,proof=True)
+        except pdf_tools.PageCountError as exc:
+            return dict(status='revise',reason=str(exc),pages=exc.pages)
+        except pdf_tools.RenderError as exc:
+            return dict(status='pending',reason=f'{exc}，PDF 逐页画面待核')
         refs=[]
         ratios=[]
         issues=[]
@@ -118,7 +116,7 @@ def _visual(folder,pdf,count):
             ratios.append(w/h)
             refs.append(_signature(w,h,colors))
         for i,page in enumerate(files,1):
-            w2,h2,colors=_pdf_page(page)
+            w2,h2,colors=_rgb_png(page) if page.suffix=='.png' else _pdf_page(page)
             sig=_signature(w2,h2,colors)
             errors=[math.dist(sig,ref)/math.sqrt(len(sig)) for ref in refs]
             best=errors.index(min(errors))+1
@@ -133,7 +131,7 @@ def _visual(folder,pdf,count):
                 ambiguous.append(i)
         if issues: return dict(status='revise',reason='PDF 实页与放映顺序或画面不符',issues=issues)
         if ambiguous: return dict(status='pending',reason='相似画面无法可靠区分页序，请对照实页',ambiguous=ambiguous)
-        return dict(status='pass',method='ordered-rgb-v1',checked=count)
+        return dict(status='pass',method='ordered-rgb-v1',checked=count,renderer=renderer)
 
 
 def make_proof(folder:Path,pdf:Path,count:int)->dict:

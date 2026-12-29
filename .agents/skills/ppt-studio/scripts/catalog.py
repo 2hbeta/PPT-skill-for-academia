@@ -75,6 +75,7 @@ def rebuild():
             record["files"][name] = hashlib.sha256(file.read_bytes()).hexdigest()
         output.write_bytes((json.dumps(record, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
     integrity["request_sha256"] = hashlib.sha256((base / "学术PPT需求模板.txt").read_bytes()).hexdigest()
+    integrity["offline_sha256"] = hashlib.sha256((base / "离线应急.html").read_bytes()).hexdigest()
     update(ROOT, integrity, inner)
     update(base, manifest, outer)
 

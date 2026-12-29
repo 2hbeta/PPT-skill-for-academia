@@ -1,21 +1,46 @@
-# PPT for Academia · V54.2
+```text
+请下载并解压 https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip ，读包内的 AGENTS.md，按里面的规则帮我做 PPT。如果是 Mac，请先识别芯片和系统版本，按需匹配官方安装包。
+```
 
-这是我做学术报告时积累的制稿方法，欢迎免费下载。把论文、手稿、实验数据或研究主题交给 Codex，就能按这套规则制作可编辑的 PPTX 和逐页讲稿。
+**把上面这句话发给 Codex、WorkBuddy 或 DeepSeek Harness（DSH）。** 接着发数据或图片，说一句「用这些资料做 10 分钟组会汇报，给我可编辑的 PPT 和逐页讲稿」。也可以一次发完。
 
-## 用 Codex 开始制稿
+# PPT for Academia · V54.3.3
 
-1. **[下载完整包](https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip)**，解压到新文件夹，保留隐藏目录 `.agents`。
-2. 在 Codex 中打开包含 `AGENTS.md` 和 `学术PPT需求模板.txt` 的那一层文件夹。无需安装工作台或另配 API。
-3. 新建对话，附上资料，复制下方模板，按自己的需求填写后发送。
+助手有联网和文件操作权限时，会自行下载、解压并读取规则。同一项目下次直接发资料即可。
 
-## 学术 PPT 需求模板
+**Mac 和其他电脑用同一份 ZIP。** 助手会先查看现有工具。如果确实缺软件，再按 Apple 芯片或 Intel、macOS 版本筛选官方安装包。检测不会安装软件。详见 [Mac 匹配方法](.agents/skills/ppt-studio/references/compatibility.md#mac-匹配方法)。
 
-**所有【】里的内容都由你决定。** 点击代码块右上角的复制按钮，把【】连同里面的文字替换成你的要求。选项可以自拟，不适用的内容可以删掉，未提供的个人信息可留空。
+## 给助手的操作说明
 
-第 4.1–4.3 项的讲述思路、15–25 页和 80 分都只是示例。你可以重写科学主线、调整页数，也可以不设目标分，只要求逐页复核。
+用户要求使用本项目制稿时，请在当前对话内完成准备工作。有材料就接着做，没材料时准备好后只需说「可以发数据、图片或主题了」。只问用法时不下载或执行程序。
+
+1. **取完整包。** 优先复用本项目中已验证的同版完整包。首次使用时，按用户授权下载 [GitHub 官方 ZIP](https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip)，允许 GitHub 官方下载域名的正常重定向。解压到新的工作子目录，保留隐藏目录 `.agents`。无需切换项目、全局安装或上传用户材料。
+2. **读同版规则。** 找到同时包含 `AGENTS.md` 和 `manifest.json` 的根目录。先读 [AGENTS.md](AGENTS.md) 和 [.agents/skills/ppt-studio/SKILL.md](.agents/skills/ppt-studio/SKILL.md)。确认来源和执行权限后，Mac 先按[芯片与系统版本](.agents/skills/ppt-studio/references/compatibility.md#mac-匹配方法)检查环境。用已有 Python 3.10+ 在包根目录运行 `python -I -B install.py --doctor`。旧版没有该选项时用 `--check`。校验失败就停用该副本，不要覆盖已有稿件。
+3. **直接制稿。** 沿用本次需求和附件，按[工具说明](.agents/skills/ppt-studio/references/usage.md)制定计划、制稿、导出备注并核对实际页面。普通新稿用 `finish`，指定目标分用 `goal`。交付 PDF 或放映网页时核对顺序。将可编辑 PPTX 和逐页讲稿交到用户原项目，标明检查结果和待核项。
+
+## 下载受限时的备选方案
+
+助手无法下载时，可把[完整 ZIP](https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip)作为附件交给它。已经解压过就直接读包内 `AGENTS.md`。只有文本访问能力时，可用[纯文本 README](https://raw.githubusercontent.com/2hbeta/PPT-skill-for-academia/main/README.md) 或以下规则继续。
+
+拿不到完整包时，能生成文件的助手可以用现有工具制稿。只能对话时，给出逐页标题、图表安排、切页方式、讲稿及待补证据。没有运行完整包就不要声称通过其验收。
+
+1. **先想听众要得出什么判断。** 从需求里提取听众、时长、用途和页数。缺署名、单位等信息就留空。只追问会影响判断的关键歧义，例如纵轴的单位。只有主题时先拟主线，按用户授权找证据，资料不足处标待补。
+2. **从数据组织报告。** 每一节先交代问题和比较条件，再展示原图或数据，最后说清结论及其适用范围。保留坐标、单位、误差和来源。若要从测量推到结论，给出必要的公式和变量含义。只对实测点下结论，别把离散点说成整个区间。未提供误差或重复次数时写「未提供」，不能推断没有误差或仅测了一次。不编造数值或引用。
+3. **封面直报题。** 用与本次工作直接相关的主视觉，右下放有代表性的样品、装置或结果图，末页呼应。正文默认 16∶9 白底，短标题直陈结果。主要结论用黑色粗体和原生箭头项目符号。多章先给完整目录，进入各章时高亮当前位置。
+4. **按读图任务切页。** 一眼能比较的两图同屏。要先看 A 再对照 B，就保持 A 的位置，下一页加 B。需要解释机制时，保留 B，把 A 换成公式或另一项证据。读法不同或细节太小就各讲一页。比如两条曲线共用横轴，可先讲对照组，再在原坐标上加入实验组。
+5. **交付前看实际页面。** 逐页写讲者备注，讲稿只解释当屏可见内容。逐个用原始数据核对标题、图中标注和讲稿，再检查来源、公式、换行和相邻画面。发现问题另存修订，再核对新稿。用户要求目标分时才按目标迭代。没有看到实页就标明待核，不给视觉通过结论。
+
+## 可选资料
+
+想试一试，可以说「用自带的课堂数据做一份 7 页示例」。[先看成品](examples/classroom.pdf) · [详细需求模板](学术PPT需求模板.txt) · [跨模型用法](docs/跨模型制稿.txt)
+
+<details>
+<summary>有具体要求时，展开复制七项模板</summary>
+
+选填即可。示例页数和目标分只在你明确选择时生效。
 
 ```text
-请先读取这个文件夹的 AGENTS.md 和制稿规则，直接开始制作。
+请按 PPT for Academia 的 README 和本次资料制作。
 1. 任务　做一份学术 PPT，给【听众】讲，约【时长】。
 2. 信息　主讲人【　】，单位【　】，地点【　】，日期【可选】，邮箱【可选】。
 3. 首页背景　【单位建筑渲染图／主题相关科学图／自行择优】。主视觉要吸引人，和本次工作直接相关。
@@ -28,17 +53,28 @@
 7. 验收　请按四维标准渲染、复核并返修，目标【80】分（百分制）。未达标就针对失分项修改。交付可编辑 PPTX、讲者备注和实际复核结果。
 ```
 
-只有主题时，直接说题目和是否允许联网查文献。想先试用，可说“用自带课堂数据做一份 7 页示例”。成稿默认保存在项目的 `成稿/` 文件夹。
+</details>
 
-[操作指南](docs/操作指南.txt) · [可选需求模板](学术PPT需求模板.txt) · [示例报告](examples/boundary.pdf) · [其他模型用法](docs/跨模型制稿.txt)
+<details>
+<summary>网络受限、需要离线使用或换电脑放映</summary>
 
-## 怎样知道规则已生效
+需要离线使用时，保留整个解压目录。也可以在本地双击[先看这里.html](先看这里.html)。
 
-新对话无需再次描述排版偏好。V54.2 让模型读取正式规则，对照科学问题安排证据，检查封面代表图、标题、结论箭头和相邻实页的出场顺序。发现缺项先修复，再交付。可以问“请给我看这版的实页复核记录”。未完成实页复核时只能标为草稿。详见[制稿与验收](.agents/skills/ppt-studio/references/delivery.md)。
+| 现有条件 | 可以怎么用 |
+| --- | --- |
+| Windows、macOS 或 Linux，助手能运行 Python 3.10+ | 生成可编辑 PPTX 和逐页讲稿。无需先安装 Office |
+| 有 Windows 桌面 PowerPoint，或装有 LibreOffice | 尝试逐页预览。PowerPoint 自动导出失败时会再试可用的 LibreOffice |
+| 电脑上只有 WPS 或 Mac 版 PowerPoint 等演示软件 | 打开稿件检查实页。可手动导出 PDF 辅助逐页看图 |
+| 只有浏览器 | 在离线应急页粘贴表格，手填结论，生成三页演示，可打印 PDF。此方式不导出 PPTX |
 
-多章报告默认先展示总目录，再逐章高亮。需要 PDF 或网页时，可直接说“同时给我 PDF 和可逐页播放的网页”。网页沿原稿页序前进。两稿对照时允许一侧停留，另一侧继续，保留所有章节入口和普通正文。网页内含逐页图片和讲稿，分享前请核对署名及备注。
+可直接请助手“先检查电脑，能自动完成的步骤就继续，缺少的检查请标出来”。无自动预览时，仍可把草稿带到放映电脑上核对。详见[不同电脑上的制稿方法](.agents/skills/ppt-studio/references/compatibility.md)。
 
-公开包携带正式风格、校准结果和匿名范例。个人原稿、原始评分与聊天留在原项目，不随公开下载传输。
+[操作指南](docs/操作指南.txt) · [环境检测与安装](docs/维护说明.md) · [离线应急页](离线应急.html)
+
+</details>
+
+<details>
+<summary>按讲述目的看完整范例</summary>
 
 ## 先看哪份范例
 
@@ -52,11 +88,6 @@
 
 新稿只借鉴适用的讲法。署名、数据和结论来自本次材料。按[科学主线](.agents/skills/ppt-studio/references/academic-start.md)先确定要回答的问题，再核实证据。封面、科学论证和[切页效果](.agents/skills/ppt-studio/judge/cut-judgment.md)分别复核。提出目标分后才启动[逐轮返修](.agents/skills/ppt-studio/judge/goal.md)，高分不能抵消证据错误。
 
-## 如何验证和迁移
+</details>
 
-- 用解压目录即可开工。可选 `python -B install.py --check` 自检，使用 Python 3.10+ 标准库离线复建 11 套示例。校验不安装软件，也不访问网络。
-- 想给另一个已有项目用，可执行 `python -B install.py --project "项目文件夹"`。只复制本技能，保留已有文件。不同版本的同名技能会停止安装。其他方式见[安装和复核说明](docs/维护说明.md)。
-- 模型需要有读图、检索和文件操作能力。实页复核可用 Windows 桌面 PowerPoint，或已安装的 LibreOffice。没有这些条件时应标出待核项。模型、原始材料、字体和工具会影响最终效果。
-- V54.2 保留 V53 的风格配置、评分权重、历史提示和制稿工具。本修订包支持无计划的外部稿件和逐段核查。可在 [Releases](https://github.com/2hbeta/PPT-skill-for-academia/releases) 回看旧版本。个人记录留在自己的项目内。
-
-[制稿 Skill](.agents/skills/ppt-studio/SKILL.md)　·　[制作记忆](.agents/skills/ppt-studio/memory/memory.md)　·　[分阶段提示](.agents/skills/ppt-studio/prompts/prompt-cards.md)　·　[评分依据](.agents/skills/ppt-studio/judge/rubric.md)　·　[全部工具](.agents/skills/ppt-studio/references/usage.md)
+[完整技能](.agents/skills/ppt-studio/SKILL.md) · [讲演偏好](.agents/skills/ppt-studio/memory/memory.md) · [评分依据](.agents/skills/ppt-studio/judge/rubric.md) · [验收说明](.agents/skills/ppt-studio/references/delivery.md) · [历史版本](https://github.com/2hbeta/PPT-skill-for-academia/releases)

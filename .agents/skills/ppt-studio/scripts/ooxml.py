@@ -2,6 +2,7 @@
 import io, re, zipfile
 from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
+import typefaces
 
 
 P = "http://schemas.openxmlformats.org/presentationml/2006/main"
@@ -36,6 +37,13 @@ def set_arrow_bullet(paragraph, *, enabled=True, indent=285750):
     for child in list(props):
         if child.tag.rsplit("}", 1)[-1].startswith("bu"):
             props.remove(child)
+    faces = typefaces.current()
+    # Leave a gap after a full-width Unicode arrow even on machines using CJK fallback.
+    if enabled and indent is not None and not faces.bullet_font:
+        props_run = paragraph.find(f"{{{A}}}r/{{{A}}}rPr")
+        size = props_run.get('sz', '1800') if props_run is not None else '1800'
+        if size.isdigit():
+            indent = max(indent, round(min(int(size), 7200) * 127 * 1.32))
     if indent is None:
         props.attrib.pop("marL", None)
         props.attrib.pop("indent", None)
@@ -47,10 +55,13 @@ def set_arrow_bullet(paragraph, *, enabled=True, indent=285750):
         props.attrib.update(marL="0", indent="0")
         props.insert(position, ET.Element(f"{{{A}}}buNone"))
         return
-    props.insert(position, ET.Element(f"{{{A}}}buFont", typeface="Wingdings", charset="2"))
-    props.insert(position + 1, ET.Element(f"{{{A}}}buChar", char="Ø"))
+    font = (ET.Element(f"{{{A}}}buFont", typeface=faces.bullet_font, charset="2")
+            if faces.bullet_font else ET.Element(f"{{{A}}}buFontTx"))
+    props.insert(position, font)
+    props.insert(position + 1, ET.Element(f"{{{A}}}buChar", char=faces.bullet))
 
 def box(index, text, x, y, w, h, size, color, bold=False, align=None, *, arrow=False):
+    faces = typefaces.current()
     text = escape(re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text))
     paragraph = '<a:pPr algn="' + {"left": "l", "center": "ctr", "right": "r"}.get(align, "l") + '"/>' if align else ""
     shape = (f'<p:sp><p:nvSpPr><p:cNvPr id="{index}" name="Text {index}"/>'
@@ -60,7 +71,7 @@ def box(index, text, x, y, w, h, size, color, bold=False, align=None, *, arrow=F
             '<p:txBody><a:bodyPr lIns="0" rIns="0" tIns="0" bIns="0"><a:normAutofit/></a:bodyPr><a:lstStyle/>'
             f'<a:p>{paragraph}<a:r><a:rPr lang="zh-CN" sz="{size}" b="{int(bold)}">'
             f'<a:solidFill><a:srgbClr val="{color}"/></a:solidFill>'
-            '<a:latin typeface="Aptos"/><a:ea typeface="Microsoft YaHei"/>'
+            f'<a:latin typeface="{faces.latin}"/><a:ea typeface="{faces.east_asian}"/>'
             f'</a:rPr><a:t>{text}</a:t></a:r></a:p></p:txBody></p:sp>')
     if not arrow:
         return shape
@@ -99,8 +110,9 @@ def theme_xml(theme):
               "accent1": theme["accent"], "accent2": "13795B", "accent3": "AB5928", "accent4": "8061AA",
               "accent5": "3A83AB", "accent6": "BC4C66", "hlink": "254DB1", "folHlink": "754691"}
     palette = "".join(f'<a:{k}><a:srgbClr val="{v}"/></a:{k}>' for k, v in colors.items())
-    fonts = "".join(f'<a:{kind}Font><a:latin typeface="Aptos"/><a:ea typeface="Microsoft YaHei"/>'
-                    f'<a:cs typeface="Aptos"/></a:{kind}Font>' for kind in ("major", "minor"))
+    faces = typefaces.current()
+    fonts = "".join(f'<a:{kind}Font><a:latin typeface="{faces.latin}"/><a:ea typeface="{faces.east_asian}"/>'
+                    f'<a:cs typeface="{faces.latin}"/></a:{kind}Font>' for kind in ("major", "minor"))
     fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'
     lines = "".join(f'<a:ln w="{width}">{fill}</a:ln>' for width in (9525, 25400, 38100))
     effects = '<a:effectStyle><a:effectLst/></a:effectStyle>' * 3

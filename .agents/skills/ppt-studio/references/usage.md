@@ -1,8 +1,8 @@
 # 独立工具用法
 
-S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文把 `python -I -B "<S>/scripts/studio.py"` 简写为 `studio`。把 `<S>` 换为真实路径。macOS 常用 `python3`。没有同名全局命令。Python 3.10 及以上，脚本只用标准库，不发网络请求、不读取 API 配置。建议先做一次自检。
+S 是含本技能 SKILL.md 的目录。在可写的项目目录工作，下文把 `python -I -B "<S>/scripts/studio.py"` 简写为 `studio`。把 `<S>` 换为真实路径。macOS 常用 `python3`。没有同名全局命令。Python 3.10 及以上，基础制稿只用标准库，不发网络请求、不读取 API 配置。建议先做一次自检。
 
-科研新稿按 [V54.2 制稿与验收](delivery.md) 做整稿复核，指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
+科研新稿按 [V54.3.3 制稿与验收](delivery.md) 做整稿复核，指定目标分时参考 [goal 的准备与复评](../judge/goal.md)。
 
 ## 可执行的动作
 
@@ -94,6 +94,6 @@ studio cuts 制稿/计划.json 成稿/复建.pptx --renders 复核/第一版 --r
 
 ## 实际渲染
 
-Windows 注册有 PowerPoint 时自动尝试只读打开新稿并导出 PNG、文字范围和可用时的 PDF。选 `--backend libreoffice` 用已安装的 LibreOffice 转 PDF，有 pdftoppm 时另导出 PNG。也可用 macOS 的 PowerPoint 手动导出 PDF。兼容渲染要复核字体、公式、箭头与行距。若平台拒绝脚本，遵守本机规则，直接在可信 Office 中打开自己生成的稿件另存为 PDF。不要关闭安全保护。工作稿请另存，避免将私人材料留在技能目录。
+先用 `studio doctor` 探测。按[环境与备选方案](compatibility.md)选择字体和预览方式。自动模式依次尝试 Windows 桌面 PowerPoint、已安装的 LibreOffice，逐页转图可用 pdftoppm、pdftocairo 或 pypdfium2 + Pillow。手动导出的可信 PDF 可用 `studio preview-pdf 稿件.pdf 新目录 --pages 7` 辅助核对，把 7 换为实际页数。没有自动渲染时，内部新稿可先看 reading.html。该文字稿和手动转图都不能代替实页凭证。请遵守本机策略，不要关闭安全保护。
 
 检查 `text_to_verify` 及逐页实图，尤其是多作者下划线、主标题、坐标、图题、图边、备注指代与残缺文字。无可用渲染工具时，保留可编辑文件并注明只做了结构检查。原工作台工具名在 [能力表](../memory/tool-map.json)，当前接收方可以用本会话可用的阅读、联网检索、图像查看或渲染功能完成对应步骤。本包不安装 MCP、模型、浏览器和办公软件。

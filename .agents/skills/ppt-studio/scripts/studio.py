@@ -13,12 +13,10 @@ import csv
 import gzip
 import hashlib
 import json
-import os
-import platform
+import rendering
+import typefaces
 import re
-import shutil
 import subprocess
-import tempfile
 import collections
 import math
 import audit
@@ -162,10 +160,11 @@ def repair(a):
 
 def fix_claims(a):
     import repair_claims
+    selected=typefaces.configure(a.font_profile)
     guard(a.deck.suffix.lower()==a.output.suffix.lower()=='.pptx','需提供 PPTX 原稿和新的 PPTX 文件名')
     raw=a.deck.read_bytes()
     data,actions=repair_claims.revise(raw,load(a.review))
-    return log_repair(a.deck,a.output,raw,data,actions,None)
+    return dict(log_repair(a.deck,a.output,raw,data,actions,None),fonts=selected)
 
 def log_repair(source,output,raw,data,actions,remaining):
     log=outpath(output.with_suffix(output.suffix+'.repair.json' if remaining is None else '.repair.json'))
@@ -197,6 +196,7 @@ def preflight(a):
 
 def build(a):
     path=ROOT/('lab/plan.json' if a.classroom else 'demo/plan.json') if a.cmd=='demo' else a.plan
+    selected=typefaces.configure(a.font_profile) if a.cmd!='demo' else None
     b,payload,report=make(path)
     policy(b)
     if a.cmd=='demo':
@@ -204,7 +204,9 @@ def build(a):
         guard(load(ROOT/'demo/expect.json')[field]==content_fingerprint(payload),'示例的部件与基准不同')
     guard(a.output.suffix.lower()=='.pptx','输出应为 .pptx')
     dest=save(a.output,payload)
-    return dict(short(b,payload,report),file=str(dest))
+    output=dict(short(b,payload,report),file=str(dest))
+    if selected:output['fonts']=selected
+    return output
 
 def template(a):
     plan=ROOT/'sequences'/(a.name+'.json')
@@ -343,9 +345,13 @@ def selfcheck(a=None):
     if installed in present:
         request = ROOT / installed
         present.remove(installed)
+        fallback = ROOT/'templates/offline.html'
+        present.discard('templates/offline.html')
     else:
         request = ROOT.parents[2] / '学术PPT需求模板.txt'
+        fallback = ROOT.parents[2] / '离线应急.html'
     guard(request.is_file() and not request.is_symlink() and digest(request.read_bytes())==manifest['request_sha256'],'七项需求模板缺失或不一致')
+    guard(fallback.is_file() and not fallback.is_symlink() and digest(fallback.read_bytes())==manifest['offline_sha256'],'离线应急页缺失或不一致')
     guard(expected==present,'技能目录不完整或有未登记内容 '+str(sorted(expected^present)[:6]))
     for rel,h in manifest['files'].items():
         f=ROOT/rel
@@ -388,25 +394,6 @@ def selfcheck(a=None):
                 policy=info['rules'],preference_tests=checks,demo=short(b,payload,report),classroom=short(lab,labfile,labreport),
                 note='合格仅指离线迁移与结构复现，未调用外部模型、搜索或本机渲染。')
 
-def office_app():
-    candidates=[shutil.which('soffice'),shutil.which('libreoffice'),'/Applications/LibreOffice.app/Contents/MacOS/soffice']
-    if os.name=='nt':
-        candidates.append(str(Path(os.environ.get('ProgramFiles',r'C:\Program Files'))/'LibreOffice/program/soffice.exe'))
-    return next((p for p in candidates if p and Path(p).is_file()),None)
-
-def windows_office():
-    if os.name!='nt':return False
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT,'PowerPoint.Application\\CLSID'):return True
-    except OSError:return False
-
-def doctor(a=None):
-    return {'python':platform.python_version(),'os':platform.system(),'standalone':'no third-party library needed',
-            'windows_powerpoint_registered':windows_office(),'libreoffice':bool(office_app()),
-            'pdftoppm':bool(shutil.which('pdftoppm')),'mac_powerpoint':Path('/Applications/Microsoft PowerPoint.app').is_dir(),
-            'scope':'本地查找不会启动办公软件。检索、看图与文件权限取决于当前 Codex 会话。'}
-
 def render(a):
     src=a.deck.resolve()
     guard(src.is_file() and src.suffix.lower()=='.pptx','请提供本次可编辑的 PPTX')
@@ -424,39 +411,14 @@ def render(a):
     guard(not rep['issues'],'仅自动渲染可信的新生成文件。其他文件请用已授权的阅读器检查。'+' / '.join(rep['issues'][:3]))
     dest=outpath(a.directory)
     native.guard(dest.suffix.lower()!='.pptx','目标应为新的预览目录')
-    backend=a.backend
-    if backend=='auto':backend='powerpoint' if windows_office() else 'libreoffice'
-    if backend=='powerpoint':
-        ps=shutil.which('pwsh') or shutil.which('powershell.exe')
-        guard(ps and os.name=='nt','此适配器需要 Windows 桌面 PowerPoint。macOS 可从 PowerPoint 手动导出 PDF。')
-        dest.mkdir(parents=True)
-        subprocess.run([ps,'-NoLogo','-NoProfile','-NonInteractive','-File',str(SELF.parent/'office_render.ps1'),'-Source',str(src),'-Destination',str(dest),'-Lecture'],check=True,timeout=600)
-        guard(all((dest/f'slide-{i}.png').is_file()for i in range(1,rep['count']+1)),'PowerPoint 未导出全部页面')
-        rows=load(dest/'text-bounds.json')
-        if isinstance(rows,dict):rows=[rows]
-        width,height=[value/12700 for value in rep['size']]
-        check=[{'page':r['page'],'shape':r['id']}for r in rows if r['x']<-.5 or r['y']<-.5 or r['x']+r['w']>width+1 or r['y']+r['h']>min(height,r['end'])+1]
-        guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
-        proof=cut_review.bind(dest,payload,rep['count'],dest/'presentation.pdf')
-        return dict(renderer='PowerPoint',pages=rep['count'],text_to_verify=check,preview=str(dest),pdf_proof=proof,reminder='逐页看图并连续核对相邻画面。')
-    soffice=office_app()
-    guard(soffice,'未找到可用的渲染器。请用本机 PowerPoint 导出 PDF 或 PNG 核查。')
-    dest.mkdir(parents=True)
-    with tempfile.TemporaryDirectory()as d:
-        subprocess.run([soffice,'-env:UserInstallation='+Path(d).resolve().as_uri(),'--headless','--convert-to','pdf','--outdir',str(dest),str(src)],check=True,timeout=300)
-    pdf=dest/(src.stem+'.pdf')
-    guard(pdf.is_file(),'兼容渲染器未生成 PDF。')
-    proof=None
-    if shutil.which('pdftoppm'):
-        subprocess.run([shutil.which('pdftoppm'),'-scale-to','1440','-png',str(pdf),str(dest/'slide')],check=True,timeout=300)
-        guard(len(list(dest.glob('slide-*.png')))==rep['count'],'PDF 转出的画面数和 PPTX 不符')
-        guard(src.read_bytes()==payload,'渲染过程中成稿已变化，请重新导出')
-        for file in list(dest.glob('slide-*.png')):
-            n=int(file.stem.split('-')[-1])
-            target=dest/f'slide-{n}.png'
-            if file!=target:file.rename(target)
-        proof=cut_review.bind(dest,payload,rep['count'],pdf)
-    return dict(renderer='LibreOffice',pdf=str(pdf),pdf_proof=proof,images=len(list(dest.glob('slide-*.png'))),reminder='这是兼容渲染结果。检查替代字体、公式、箭头与换行。')
+    return rendering.export(src,dest,payload,rep,a.backend,other)
+
+def preview_pdf(a):
+    return rendering.preview_pdf(a.pdf.resolve(),outpath(a.directory),a.pages)
+
+def fonts(q):
+    q.add_argument('--font-profile',choices=['auto','office','portable','mac'],default='auto',
+                   help='自动检测或使用指定目标设备的字体方案，字体不会随文件打包')
 
 def main():
     cli=argparse.ArgumentParser(description='Codex PPT 工作室迁移工具，仅作本地文件处理，不代替模型或科学审核。')
@@ -466,7 +428,7 @@ def main():
         p.set_defaults(action=func)
         return p
     sub('check',selfcheck)
-    sub('doctor',doctor)
+    sub('doctor',rendering.doctor)
     q=sub('preflight',preflight)
     q.add_argument('plan',type=Path)
     q=sub('delivery',lambda a:delivery.run(a,save))
@@ -486,6 +448,7 @@ def main():
     q.add_argument('output',type=Path)
     q.add_argument('--classroom',action='store_true')
     q=sub('template',template)
+    fonts(q)
     q.add_argument('name',choices=sorted(reveals.TEMPLATES))
     q.add_argument('output',type=Path)
     q=sub('cuts',cuts)
@@ -515,7 +478,9 @@ def main():
     q.add_argument('deck',type=Path)
     q.add_argument('output',type=Path)
     q.add_argument('--review',type=Path,required=True)
+    fonts(q)
     q=sub('build',build)
+    fonts(q)
     q.add_argument('plan',type=Path)
     q.add_argument('output',type=Path)
     q=sub('inspect',inspect)
@@ -532,6 +497,10 @@ def main():
     q.add_argument('directory',type=Path)
     q.add_argument('--external',action='store_true',help='已核实来源的第三方、自包含 PPTX')
     q.add_argument('--backend',default='auto',choices=['auto','powerpoint','libreoffice'])
+    q=sub('preview-pdf',preview_pdf)
+    q.add_argument('pdf',type=Path)
+    q.add_argument('directory',type=Path)
+    q.add_argument('--pages',type=int,required=True)
     q=sub('rank',lambda a:rank_rows(load(a.candidates)))
     q.add_argument('candidates',type=Path)
     q=sub('grade',grade)
@@ -542,6 +511,7 @@ def main():
         result=a.action(a)
         print(text(result))
         if isinstance(result,dict) and result.get('issues'):return 1
+        if a.cmd=='render' and result['status']!='rendered':return 1
         if a.cmd=='delivery' and result['status']!='pass':return 1
         if a.cmd in ('finish','goal') and a.review and result.get('review')!='pass':return 1
         return 0

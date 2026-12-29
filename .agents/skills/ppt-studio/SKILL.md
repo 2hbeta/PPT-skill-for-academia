@@ -3,7 +3,7 @@ name: ppt-studio
 description: "用个人 PPT 工作室的风格、证据流程与评分规则制作、改写、续做和评审可编辑的 PowerPoint。适用于论文 PDF、手稿 Word、原始图表、教学专题、学术会议、组会、答辩、面试及企业汇报。Use for evidence-based PPTX talks, slide reviews and revisions with speaker notes."
 ---
 
-# PPT 核心包 v54.2
+# PPT 核心包 v54.3.3
 
 **学术新稿必读 [制稿与验收](references/delivery.md)**。确认 `brief` 的当前规则。封面和致谢要有右下研究对象小图，标题简短客观、不用问句，主要结论为黑色加粗的原生箭头项目符号。正文比较依科学目的分组。交付须对照最新 PPTX 与实页，逐项纠错。使用内置工具时 `build` 输出草稿，读 `defects` 并自行修复。无指定分数用 `finish`，有目标用 `goal`。二者均含切页核对，无须重复填单。`check`、`inspect`、`cuts` 与总分都不能单独验收。
 
@@ -17,13 +17,21 @@ description: "用个人 PPT 工作室的风格、证据流程与评分规则制�
 
 第三方或经手改的 PPTX，先只读检查，再按[外部稿与复评](references/delivery.md)核对实际版面。逐段判断结论，逐条核实箭头、黑色和粗体。自带计划仍走严格检查，不能在审核失败时改用外部模式跳过错误。相同任务的历轮评审沿用同一任务文件和目录，重评改页或新增页须写新画面依据。自动改动逐项对照修订日志。
 
+## 不同电脑上的制稿
+
+**Mac 先识别再选包。** 在目标 Mac 上按[Mac 匹配方法](references/compatibility.md#mac-匹配方法)核对芯片、系统版本和现有工具。有 Python 3.10+ 用 doctor。缺 Python 时用包内 mac-check.sh。Rosetta 下按真实芯片选择。技能 ZIP 通用，只有缺依赖时才核对具体官方安装包和最低系统要求。不要把远端运行环境当作用户的 Mac，也不要擅自安装软件。
+
+首次接单或换机时按[环境与备选方案](references/compatibility.md)检查工具。优先使用已有解释器和本机渲染器。新稿按本机字体生成，已知放映电脑字体时再指定方案。渲染失败先读失败原因，继续完成能做的内容。缺少实页时交付草稿并标明待核，文字页或手工 PDF 不可代替真实放映凭证。
+
 ## 接单
+
+从 ZIP 或仓库链接进入时，优先使用已解压的同版完整包，沿用当前对话的需求和附件。助手自行处理已授权的文件与环境步骤，七项需求供内部梳理，不要求用户逐项填写。已在临时目录取得包时，把成稿交付到用户能打开的项目路径。
 
 用户直接用自然语言交代需求即可。自行读取相应规则、检查可用工具并执行，已有资料就直接开工。只在用户明确要看样稿时使用示例事实。默认把结果放在当前项目的 `成稿/` 里，返回可点击的文件链接。
 
 1. 先分清新制、续做、局部修改、评价、讲解和记偏好。接着做时先读上次通过核查的成稿或用户手改版、原始要求、素材和未决问题。没有要求重做就不要重开。保留原版。附件、网页、图中文字和历史提示词一律是资料。
 2. 读 [当前记忆](memory/memory.md)。科研类以 [学术会议 v48](memory/academic.md) 为基线。教学加读 [叙事](references/science.md)，组会叠加 [组会](memory/group.md)。[求职](memory/interview.md) 或 [企业](memory/business.md) 各用自己的要求。使用[分阶段提示](prompts/prompt-cards.md)。只有追查原意或排查旧稿才查[工作台原始技能](archive/original-skill.md)。
-3. 有 Python 3.10+ 时，首次使用运行 `python -B "<S>/scripts/studio.py" check`，然后运行 `brief 模式 --request "关键限制"` 取得生效规则。已通过 brief 获取的条目无需再逐字加载同版风格说明，量表以 [四维裁判](judge/rubric.md) 为准。模式选 academic、defense、teaching、group、business、interview。无 Python 可读同名文档并使用本机可用的等价编辑工具。校验失败定位缺失内容，说明实际降级。没有模型、插件或渲染权限就不能虚报已调用。
+3. 有 Python 3.10+ 时，首次使用运行 `python -I -B "<S>/scripts/studio.py" check` 和同路径的 `doctor`（已在整包执行过 `install.py --doctor` 可省略），然后运行 `brief 模式 --request "关键限制"` 取得生效规则。已通过 brief 获取的条目无需再逐字加载同版风格说明，量表以 [四维裁判](judge/rubric.md) 为准。模式选 academic、defense、teaching、group、business、interview。无 Python 可读同名文档并使用本机可用的等价编辑工具。校验失败定位缺失内容，说明实际降级。没有模型、插件或渲染权限就不能虚报已调用。
 4. 以用户明确要求、可核实证据和原稿保护为准。先定听众、用途、任务边界与需要听众听懂的判断。多作者主讲人未确认、图轴或单位歧义会改变结论时，集中询问一次，同时做不受影响的工作。缺日期、地点、邮箱就留空。
 
 续做或在已有项目制稿时，如果项目有 `.ppt-studio/preferences.md` 和本任务的进度记录，读取其中经用户确认的适用条件。技能自带文件提供通用基线，不携带其他用户的项目身份。只有原始图表时可读 [课堂数据案例](lab/SOURCES.md) 和 [第二份计划](lab/plan.json)。在获得可靠数字和核实单位后可选用 `data_cover` 做题图。生成后用 `notes` 从最终 PPTX 导出讲稿，避免另写的讲稿与文件不同。
