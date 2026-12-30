@@ -1,3 +1,5 @@
+**简体中文** · [English](README.en.md)
+
 ```text
 请下载并解压 https://github.com/2hbeta/PPT-skill-for-academia/archive/refs/heads/main.zip ，读包内的 AGENTS.md，按里面的规则帮我做 PPT。如果是 Mac，请先识别芯片和系统版本，按需匹配官方安装包。
 ```
